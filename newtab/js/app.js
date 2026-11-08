@@ -51,7 +51,7 @@ let bookmarks=[],prefs={},order=[],active=null,draft=null,choices=[],loadVersion
 let dialogMessageTimer,cacheHydrated=false,cloudBusy=false,bookmarkTimer,renderVersion=0;
 const records=new Map(),artworkVersions=new WeakMap(),objectURLs=new WeakMap();
 const mountedTiles=new Map(),selectedIds=new Set(),deletingIds=new Set();
-let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true,initialGridRendered=false;
+let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true,initialGridRendered=false,virtualRenderReady=false;
 const DELETE_ANIMATION_MS=180;
 function blobURL(blob){if(!objectURLs.has(blob))objectURLs.set(blob,URL.createObjectURL(blob));return objectURLs.get(blob);}
 
@@ -159,7 +159,7 @@ async function render(){
  await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b,prefs[b.id]||defaults(b),records.get(b.url),animateArtwork)));
  if(version!==renderVersion)return;
  if(deferredTiles)for(const tile of deferredTiles)grid.append(tile);
- initialGridRendered=true;
+ if(artworks.length)initialGridRendered=true;
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
@@ -363,7 +363,7 @@ $('reset').onclick=async()=>{
 };
 $('form').onsubmit=async e=>{e.preventDefault();const b=active,next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
-function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
+function requestVirtualRender(){if(!virtualRenderReady||!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
 const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
 gridVisibilityObserver.observe(grid);
 addEventListener('scroll',requestVirtualRender,{passive:true});
@@ -373,7 +373,7 @@ addEventListener('yiu-languagechange',()=>{
   applyTranslations();render();syncBatchBar();colorPicker.refreshLocale();
   if(active){fillSources();syncControls();updatePreview();$('reset').textContent=t($('reset').classList.contains('reset-done')?'resetDone':$('reset').disabled?'resetting':'resetButton');}
 });
-try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();}catch{setText('status','extensionOnly');}
+try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();virtualRenderReady=true;}catch{setText('status','extensionOnly');}
 
 function checkCloudSync(){if(globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-sync-check').catch(()=>{});}
 addEventListener('online',checkCloudSync);checkCloudSync();
