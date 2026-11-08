@@ -1,10 +1,18 @@
 import {describe,expect,it} from 'vitest';
-import {ICON_ALGORITHM,siteRefreshDue} from '../../../core/icons/policy.js';
+import {ICON_ALGORITHM,iconPreferencePinned,siteRefreshDue} from '../../../core/icons/policy.js';
 
 const now=2_000_000_000_000;
 const icon={width:128,height:128,vector:false};
 
 describe('icon refresh policy',()=>{
+ it('pins icons only after an actual user customization',()=>{
+  expect(iconPreferencePinned(undefined)).toBe(false);
+  expect(iconPreferencePinned({appearance:'image',source:'auto',scale:100,color:null})).toBe(false);
+  expect(iconPreferencePinned({appearance:'image',source:'https://example.com/icon.png',scale:100})).toBe(true);
+  expect(iconPreferencePinned({appearance:'letter',source:'auto',scale:100})).toBe(true);
+  expect(iconPreferencePinned({appearance:'image',source:'auto',scale:125})).toBe(true);
+ });
+
  it('keeps usable cached icons when only secondary sources were unknown',()=>{
   expect(siteRefreshDue({algorithm:ICON_ALGORITHM,time:now-60_000,items:[icon],unknownSources:[{kind:'html',url:'https://example.com'}]},false,now)).toBe(false);
  });

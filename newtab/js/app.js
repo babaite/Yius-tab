@@ -18,6 +18,7 @@ import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fal
 import {createColorPicker} from './color-picker.js';
 import {computeGridWindow,gridIndexAtPoint,gridPosition} from './virtual-grid.js';
 import {deleteBookmarkBatches} from '../../core/bookmarks/deletion.js';
+import {iconPreferencePinned} from '../../core/icons/policy.js';
 import '../vendor/simple-liquid-glass.js';
 const $=id=>document.getElementById(id);
 const grid=$('grid'),dialog=$('settings');
@@ -56,6 +57,7 @@ function blobURL(blob){if(!objectURLs.has(blob))objectURLs.set(blob,URL.createOb
 
 function sorted(items){const ranks=new Map(order.map((id,i)=>[id,i]));return [...items].sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity));}
 function defaults(b){return {appearance:'image',color:null,scale:100,source:'auto',offsetX:0,offsetY:0};}
+function pinnedIcon(b){return iconPreferencePinned(prefs[b.id]);}
 function selectedItem(p,record){return p.source==='upload'?record?.upload:p.source==='app-store'?record?.appStore:p.source==='third-party'?(record?.thirdParty||record?.items?.[0]):record?.items?.find(i=>i.url===p.source)||record?.items?.[0];}
 function icon(b,p=prefs[b.id]||defaults(b),record=records.get(b.url)) {
   const el=document.createElement('span');el.className='icon';
@@ -254,7 +256,7 @@ async function deleteBookmarks(targets){
 $('batch-delete').onclick=()=>{const chosen=bookmarks.filter(item=>selectedIds.has(item.id));if(chosen.length)deleteBookmarks(chosen);};
 const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPruneMisses});
 missCache.prune().catch(()=>{});
-const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:redrawIcon,missCache});
+const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:b=>redrawIcon(b,!pinnedIcon(b)),missCache});
 const {getRecord}=acquisitionService;
 const iconEditor=createIconEditor({records,store,localIcon});
 
@@ -262,7 +264,7 @@ async function load({refreshRecords=false}={}){const v=++loadVersion;try{
  const folder=await ensureManagedFolder();if(v!==loadVersion)return;bookmarks=sorted((folder?.children||[]).filter(n=>n.url&&!isFolderMarker(n)));
  if(!cacheHydrated||refreshRecords){const all=await readRecords().catch(()=>[]);if(v!==loadVersion)return;for(const {key,value}of all)records.set(key,value);cacheHydrated=true;}
  setText('status',!folder?'missingFolder':!bookmarks.length?'emptyFolder':null);await render();if(v!==loadVersion)return;
- const pending=[...new Map(bookmarks.map(b=>[b.url,b])).values()];let i=0;
+ const pending=[...new Map(bookmarks.filter(b=>!pinnedIcon(b)).map(b=>[b.url,b])).values()];let i=0;
  await Promise.all(Array.from({length:6},async()=>{while(i<pending.length&&v===loadVersion){try{await getRecord(pending[i++]);}catch{}}}));
  }catch{setText('status','bookmarksFailed');}}
 async function refreshFromSync(){pendingSyncRefresh=false;const saved=await chrome.storage.local.get(['prefs','order','managedFolderId']);managedFolderId=saved.managedFolderId;prefs=saved.prefs||{};order=saved.order||[];await load({refreshRecords:true});}
@@ -328,7 +330,7 @@ async function openSettings(b){
   colorPicker.close(true);for(const control of dropdowns.values())control.close();
   $('reset').textContent=t('resetButton');$('reset').disabled=false;$('reset').classList.remove('reset-done');$('site-name').textContent=b.title;syncControls();$('upload').value='';setDialogStatus(null);fillSources();updatePreview(false);dialog.classList.remove('is-closing');document.documentElement.classList.add('modal-open');dialog.showModal();dialog.scrollTop=0;dialog.animate([{opacity:0},{opacity:1}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:motionMs('time-180',180),easing:'ease-out'});
 
-  if(draft.appearance!=='letter'){const token=session,initialRecord=records.get(b.url);getRecord(b,false,draft.source).then(record=>{if(token!==session||active!==b||!dialog.open||record===initialRecord)return;choices=record?.items||[];fillSources();updatePreview();}).catch(()=>{});}
+  if(!pinnedIcon(b)&&draft.appearance!=='letter'){const token=session,initialRecord=records.get(b.url);getRecord(b,false,draft.source).then(record=>{if(token!==session||active!==b||!dialog.open||record===initialRecord)return;choices=record?.items||[];fillSources();updatePreview();}).catch(()=>{});}
 
 }
 let backdropPress=null;
@@ -356,7 +358,7 @@ $('reset').onclick=async()=>{
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
 };
-$('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
+$('form').onsubmit=async e=>{e.preventDefault();const b=active,value={...draft},next={...prefs};if(iconPreferencePinned(value))next[b.id]=value;else delete next[b.id];try{await chrome.storage.local.set({prefs:next});prefs=next;if(pinnedIcon(b))redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
 function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
 const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
