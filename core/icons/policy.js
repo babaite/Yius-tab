@@ -1,7 +1,6 @@
 export const ICON_ALGORITHM=4;
 export function iconPreferencePinned(preference){
- if(!preference)return false;
- return (preference.appearance??'image')!=='image'||(preference.source??'auto')!=='auto'||Boolean(preference.color)||Number(preference.scale??100)!==100||Boolean(preference.offsetX)||Boolean(preference.offsetY);
+ return Boolean(preference);
 }
 export function siteRefreshDue(record,force=false,now=Date.now()){
  if(force||!record||record.algorithm!==ICON_ALGORITHM)return true;

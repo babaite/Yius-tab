@@ -15,7 +15,7 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 - Prefer website artwork with local caching; optionally use third-party sources, Apple App Store matches, or local images.
 - Icon requests use independent 2.5 second timeouts and `hit` / `miss` / `unknown` outcomes. Offline loads immediately show a letter placeholder and are retried after connectivity returns instead of being persisted as permanently missing.
 - Cached icons render immediately on new tabs and reloads without replaying their entry animation; an unknown secondary source no longer causes the whole icon record to be fetched repeatedly.
-- User-selected or customized icons are pinned permanently and are never refreshed or replaced in the background. Only unconfigured automatic icons continue to choose the best candidate and animate when it changes.
+- An icon is pinned permanently as soon as any settings are saved for it, even if it still uses automatic selection and the default scale. Only bookmarks with no saved settings entry continue to choose the best automatic candidate and animate when it changes.
 - Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the appropriate key and mouse guidance for the current platform.
 - Option/Alt + Shift-click empty grid space for batch editing. Click an icon to select it, then use its top-left button or Option/Alt-click the icon for direct deletion.
 - Import and export complete configuration, with optional WebDAV automatic sync for bookmarks, artwork, and appearance settings.

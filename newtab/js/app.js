@@ -358,7 +358,7 @@ $('reset').onclick=async()=>{
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
 };
-$('form').onsubmit=async e=>{e.preventDefault();const b=active,value={...draft},next={...prefs};if(iconPreferencePinned(value))next[b.id]=value;else delete next[b.id];try{await chrome.storage.local.set({prefs:next});prefs=next;if(pinnedIcon(b))redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
+$('form').onsubmit=async e=>{e.preventDefault();const b=active,next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
 function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
 const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
