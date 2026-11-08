@@ -49,7 +49,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.04C.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.04D.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
