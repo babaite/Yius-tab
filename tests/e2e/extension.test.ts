@@ -1,6 +1,10 @@
 import {beforeAll,describe,expect,it} from 'vitest';
 import type {Worker} from 'playwright';
 
+declare global {
+ interface Window {iconEnterCount:number}
+}
+
 const folderURL='https://yius-tab.invalid/marker';
 let worker:Worker,extensionId:string;
 const extensionURL=(path:string)=>`chrome-extension://${extensionId}/${path.replace(/^\/+/,'')}`;
@@ -82,6 +86,46 @@ describe('Yius-tab extension',()=>{
   })).toBe(value);
   await page.reload();
   await expect.poll(()=>page.locator('#icon-template').inputValue()).toBe(value);
+ });
+
+ it('reuses a cached icon without reanimation or a duplicate request',async()=>{
+  await clearSites();
+  await seedSites(1,`Cached icon ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.evaluate(async()=>{
+   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+    const request=indexedDB.open('bliphome-icons',2);
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+   });
+   await new Promise<void>((resolve,reject)=>{
+    const transaction=db.transaction('icons','readwrite');
+    transaction.objectStore('icons').put({items:[{glyph:'已',background:'#3676d8',foreground:'#fff',url:'https://example.com/1'}],time:Date.now(),algorithm:4},'https://example.com/');
+    transaction.oncomplete=()=>resolve();
+    transaction.onerror=()=>reject(transaction.error);
+   });
+  });
+  const requests:string[]=[];
+  page.on('request',request=>{if(request.url().startsWith('https://example.com/'))requests.push(request.url());});
+  await page.addInitScript(()=>{
+   window.iconEnterCount=0;
+   new MutationObserver(records=>{
+    for(const record of records){
+     if(record.type==='attributes'&&record.target instanceof Element&&record.target.matches('.icon.icon-incoming'))window.iconEnterCount++;
+     for(const node of record.addedNodes){
+      if(node instanceof Element&&(node.matches('.icon-incoming')||node.querySelector('.icon-incoming')))window.iconEnterCount++;
+     }
+    }
+   }).observe(document.documentElement,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  });
+  await page.reload();
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.waitForTimeout(500);
+  expect(await page.evaluate(()=>window.iconEnterCount)).toBe(0);
+  expect(requests).toEqual([]);
+  await page.close();
  });
 
  it('deletes 100 selected bookmarks in the batch UI',async()=>{
