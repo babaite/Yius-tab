@@ -128,6 +128,62 @@ describe('Yius-tab extension',()=>{
   await page.close();
  });
 
+ it('mounts configured tiles only after cached artwork is ready',async()=>{
+  await clearSites();
+  await seedSites(1,`Prepared icon ${Date.now()}`);
+  const page=await context.newPage();
+  await page.route('https://example.com/**',route=>void route.abort());
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  const bookmarkId=await page.locator('.tile').first().getAttribute('data-id');
+  if(!bookmarkId)throw new Error('Expected a bookmark id');
+  const customIconURL='https://example.com/prepared.svg';
+  const stored=await page.evaluate(async({bookmarkId,customIconURL})=>{
+   const {prefs={}}=await chrome.storage.local.get('prefs');
+   prefs[bookmarkId]={appearance:'image',source:customIconURL,scale:100,color:null,offsetX:0,offsetY:0};
+   await chrome.storage.local.set({prefs});
+   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+    const request=indexedDB.open('bliphome-icons',2);
+    request.onsuccess=()=>resolve(request.result);
+    request.onerror=()=>reject(request.error);
+   });
+   const blob=new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="#3676d8"/><path d="M32 64h64" stroke="white" stroke-width="12"/></svg>'],{type:'image/svg+xml'});
+   await new Promise<void>((resolve,reject)=>{
+    const transaction=db.transaction('icons','readwrite');
+    transaction.objectStore('icons').put({items:[{blob,vector:true,width:128,height:128,background:'#3676d8',url:customIconURL}],time:Date.now(),algorithm:4},'https://example.com/');
+    transaction.oncomplete=()=>resolve();
+    transaction.onerror=()=>reject(transaction.error);
+   });
+   return new Promise<boolean>((resolve,reject)=>{
+    const request=db.transaction('icons').objectStore('icons').get('https://example.com/');
+    request.onsuccess=()=>resolve(Boolean(request.result?.items?.[0]?.blob));
+    request.onerror=()=>reject(request.error);
+   });
+  },{bookmarkId,customIconURL});
+  expect(stored).toBe(true);
+  await page.close();
+  const prepared=await context.newPage();
+  await prepared.route('https://example.com/**',route=>void route.abort());
+  await prepared.addInitScript(()=>{
+   const decode=HTMLImageElement.prototype.decode;
+   HTMLImageElement.prototype.decode=function(){
+    return new Promise<void>((resolve,reject)=>setTimeout(()=>decode.call(this).then(resolve,reject),600));
+   };
+  });
+  await prepared.goto(extensionURL('newtab/index.html'),{waitUntil:'commit'});
+  await prepared.waitForTimeout(250);
+  const early=await prepared.evaluate(async()=>({
+   tiles:document.querySelectorAll('.tile').length,
+   img:Boolean(document.querySelector('.tile img')),
+   letter:document.querySelector('.tile .letter')?.textContent||null,
+   prefs:(await chrome.storage.local.get('prefs')).prefs||{}
+  }));
+  expect(early).toMatchObject({tiles:0,img:false,letter:null});
+  await expect.poll(()=>prepared.locator('.tile').count(),{timeout:3000}).toBe(1);
+  expect(await prepared.locator('.icon-incoming').count()).toBe(0);
+  await prepared.close();
+ });
+
  it('keeps an icon frozen after its settings have been saved',async()=>{
   await clearSites();
   await seedSites(1,`Pinned icon ${Date.now()}`);
