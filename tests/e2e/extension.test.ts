@@ -13,6 +13,30 @@ async function managedFolderId(){
   return marker.parentId;
  },folderURL);
 }
+async function clearSites(){
+ const folderId=await managedFolderId();
+ await worker.evaluate(async({folderId,markerURL})=>{
+  const [folder]=await chrome.bookmarks.getSubTree(folderId);
+  const children=folder.children||[];
+  for(let start=0;start<children.length;start+=20){
+   const batch=children.slice(start,start+20).filter(node=>node.url&&node.url!==markerURL);
+   await Promise.allSettled(batch.map(node=>chrome.bookmarks.remove(node.id)));
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+ },{folderId,markerURL:folderURL});
+}
+async function seedSites(count:number,prefix:string){
+ const folderId=await managedFolderId();
+ return worker.evaluate(async({folderId,count,prefix})=>{
+  const nodes:chrome.bookmarks.BookmarkTreeNode[]=[];
+  for(let start=0;start<count;start+=20){
+   const batch=await Promise.all(Array.from({length:Math.min(20,count-start)},(_,offset)=>chrome.bookmarks.create({parentId:folderId,title:`${prefix} ${start+offset}`,url:'https://example.com/'})));
+   nodes.push(...batch);
+   await new Promise(resolve=>setTimeout(resolve,0));
+  }
+  return nodes.map(node=>node.id);
+ },{folderId,count,prefix});
+}
 
 describe('Yius-tab extension',()=>{
  beforeAll(async()=>{
@@ -27,14 +51,23 @@ describe('Yius-tab extension',()=>{
   expect(folderId).not.toBeNull();
  });
 
- it('renders bookmarks in the new-tab grid',async()=>{
-  const folderId=await managedFolderId(),title=`E2E grid ${Date.now()}`;
-  await worker.evaluate(async({folderId,title})=>{
-   await chrome.bookmarks.create({parentId:folderId,title,url:'https://example.com/'});
-  },{folderId,title});
+ it('renders 500 bookmarks with a bounded virtual DOM',async()=>{
+  await clearSites();
+  await seedSites(500,'Virtual bookmarks');
   const page=await context.newPage();
   await page.goto(extensionURL('newtab/index.html'));
-  await expect.poll(async()=>page.locator('.tile .label').allTextContents()).toContain(title);
+  await expect.poll(()=>page.locator('.tile').count()).toBeGreaterThan(0);
+  const initial=await page.locator('.tile').count();
+  const initialNodes=await page.locator('#grid *').count();
+  expect(initial).toBeLessThan(100);
+  expect(initialNodes).toBeLessThan(800);
+  await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
+  await expect.poll(()=>page.locator('.tile .label').allTextContents()).toContain('Virtual bookmarks 499');
+  expect(await page.locator('.tile').count()).toBeLessThan(100);
+  const scrolledNodes=await page.locator('#grid *').count();
+  expect(scrolledNodes).toBeLessThan(800);
+  expect(Math.abs(scrolledNodes-initialNodes)).toBeLessThan(200);
+  await page.close();
  });
 
  it('persists settings and reads them back',async()=>{
@@ -51,17 +84,41 @@ describe('Yius-tab extension',()=>{
   await expect.poll(()=>page.locator('#icon-template').inputValue()).toBe(value);
  });
 
- it('removes a batch of bookmarks from the browser tree',async()=>{
-  const folderId=await managedFolderId(),prefix=`E2E delete ${Date.now()}`;
-  const ids=await worker.evaluate(async({folderId,prefix})=>{
-   const nodes=await Promise.all([1,2,3].map(index=>chrome.bookmarks.create({parentId:folderId,title:prefix+' '+index,url:`https://example.com/${index}`})));
-   await Promise.all(nodes.map(node=>chrome.bookmarks.remove(node.id)));
-   return nodes.map(node=>node.id);
-  },{folderId,prefix});
-  const remaining=await worker.evaluate(async ids=>{
-   const results=await Promise.all(ids.map(id=>chrome.bookmarks.get(id).catch(()=>null)));
-   return results.filter(Boolean);
-  },ids);
-  expect(remaining).toEqual([]);
+ it('deletes 100 selected bookmarks in the batch UI',async()=>{
+  await clearSites();
+  await seedSites(101,`Batch delete ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBeGreaterThan(0);
+  await page.locator('#grid').click({position:{x:4,y:4},modifiers:['Alt','Shift']});
+  await expect.poll(()=>page.locator('#batch-bar').getAttribute('class')).toContain('is-visible');
+  await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('shake');
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
+  await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).boxShadow)).not.toBe('none');
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const folderId=await managedFolderId();
+  await page.locator('.tile').first().click({modifiers:['Alt']});
+  await expect.poll(()=>worker.evaluate(async({folderId,markerURL})=>{
+   const [folder]=await chrome.bookmarks.getSubTree(folderId);
+   return (folder.children||[]).filter(node=>node.url&&node.url!==markerURL).length;
+  },{folderId,markerURL:folderURL})).toBe(100);
+  let selected=0;
+  for(let attempt=0;attempt<140&&selected<100;attempt++){
+   const unselected=page.locator('.tile[aria-pressed="false"]');
+   if(await unselected.count())await unselected.first().click();
+   else{
+    await page.evaluate(()=>scrollBy(0,innerHeight*.75));
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   }
+   selected=Number(await page.locator('#batch-delete').getAttribute('data-count'));
+  }
+  expect(selected).toBe(100);
+  await page.locator('#batch-delete').click();
+  await expect.poll(()=>worker.evaluate(async({folderId,markerURL})=>{
+   const [folder]=await chrome.bookmarks.getSubTree(folderId);
+   return (folder.children||[]).filter(node=>node.url&&node.url!==markerURL).length;
+  },{folderId,markerURL:folderURL}),{timeout:30000}).toBe(0);
+  await page.close();
  });
 });

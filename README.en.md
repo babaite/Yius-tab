@@ -11,9 +11,11 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 ## Features
 
 - Responsive bookmark grid, automatic light/dark themes, shared UI components, and motion effects.
+- Windowed grid rendering keeps icon nodes limited to the viewport plus overscan; 500 bookmarks remain at viewport-scale DOM cost.
 - Prefer website artwork with local caching; optionally use third-party sources, Apple App Store matches, or local images.
 - Icon requests use independent 2.5 second timeouts and `hit` / `miss` / `unknown` outcomes. Offline loads immediately show a letter placeholder and are retried after connectivity returns instead of being persisted as permanently missing.
 - Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the appropriate key and mouse guidance for the current platform.
+- Option/Alt + Shift-click empty grid space for batch editing. Click an icon to select it, then use its top-left button or Option/Alt-click the icon for direct deletion.
 - Import and export complete configuration, with optional WebDAV automatic sync for bookmarks, artwork, and appearance settings.
 - Settings show sync status, last success time, conflict count, a manual sync action, a connection test, and round-trip latency.
 - Chinese, English, Japanese, and Korean interfaces; extension metadata also includes Traditional Chinese.
@@ -59,7 +61,7 @@ pnpm run package
 pnpm run test:e2e
 ```
 
-Vitest unit tests cover pure logic in `core/bookmarks/`, `core/config/`, `core/net/`, and `core/sync/`. Headed Playwright Chromium E2E tests load `dist/extension/` and verify new-tab rendering, settings persistence, and batch deletion. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
+Vitest unit tests cover pure logic in `core/bookmarks/`, `core/config/`, `core/net/`, `core/sync/`, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and 100 real batch deletions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
 
 ## Origin and acknowledgements
 

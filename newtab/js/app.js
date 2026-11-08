@@ -16,13 +16,16 @@ import {t,uiError,setText,applyTranslations} from './i18n.js';
 import {updateThemeIcons} from './theme.js';
 import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fallbackColor,dbReadMiss,dbStoreMiss,dbPruneMisses} from './icons.js';
 import {createColorPicker} from './color-picker.js';
-import {observeGridReflow,observeGridScroll} from './layout.js';
+import {computeGridWindow,gridIndexAtPoint,gridPosition} from './virtual-grid.js';
+import {deleteBookmarkBatches} from '../../core/bookmarks/deletion.js';
 const $=id=>document.getElementById(id);
 const grid=$('grid'),dialog=$('settings');
 installEmptyStateHint($('status'),{translate:t});
 
 document.addEventListener('click',e=>{
- if(!e.altKey||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||dialog.open)return;
+ if(dialog.open||e.button!==0||e.ctrlKey||e.metaKey)return;
+ if(e.altKey&&e.shiftKey){if(e.target===grid){e.preventDefault();toggleBatchMode();}return;}
+ if(!e.altKey||e.shiftKey)return;
  if(e.target.closest?.('.tile,dialog,button,input,select,textarea,a,[contenteditable="true"],#demo-controls,#demo-show'))return;
  e.preventDefault();chrome.runtime?.openOptionsPage?.().catch(()=>{});
 });
@@ -31,6 +34,9 @@ let managedFolderId;
 let bookmarks=[],prefs={},order=[],active=null,draft=null,choices=[],loadVersion=0,session=0;
 let dialogMessageTimer,cacheHydrated=false,cloudBusy=false,bookmarkTimer,renderVersion=0;
 const records=new Map(),artworkVersions=new WeakMap(),objectURLs=new WeakMap();
+const mountedTiles=new Map(),selectedIds=new Set(),deletingIds=new Set();
+let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true;
+const DELETE_ANIMATION_MS=180;
 function blobURL(blob){if(!objectURLs.has(blob))objectURLs.set(blob,URL.createObjectURL(blob));return objectURLs.get(blob);}
 
 function sorted(items){const ranks=new Map(order.map((id,i)=>[id,i]));return [...items].sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity));}
@@ -65,6 +71,45 @@ function syncControls() {
   $('appearance').value=draft.appearance;colorPicker.setValue(colorInputValue(active,draft));
   $('scale').value=draft.scale;$('scale').style.setProperty('--scale-progress',((draft.scale-45)/80*100)+'%');$('scale-value').textContent=draft.scale+'%';dropdowns.get('appearance')?.sync();syncUpload();
 }
+function toggleBatchSelection(b){
+ if(!batchMode||batchDeleting)return;
+ if(selectedIds.has(b.id))selectedIds.delete(b.id);else selectedIds.add(b.id);
+ const tile=mountedTiles.get(b.id);tile?.classList.toggle('is-selected',selectedIds.has(b.id));tile?.setAttribute('aria-pressed',String(selectedIds.has(b.id)));
+ syncBatchBar();
+}
+function createTile(){
+ const tile=document.createElement('div');tile.className='tile';tile.tabIndex=0;tile.setAttribute('role','button');tile.draggable=false;
+ const slot=document.createElement('span'),label=document.createElement('span');slot.className='icon-slot';label.className='label';
+ const remove=document.createElement('button');remove.type='button';remove.className='delete-bookmark';remove.setAttribute('aria-label','');
+ tile.append(slot,label,remove);
+ remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=bookmarks.find(item=>item.id===tile.dataset.id);if(current)deleteBookmarks([current]);});
+ tile.addEventListener('click',event=>{
+  const current=bookmarks.find(item=>item.id===tile.dataset.id);if(!current)return;
+  if(batchMode){event.preventDefault();if(event.altKey)deleteBookmarks([current]);else toggleBatchSelection(current);return;}
+  if(event.altKey){event.preventDefault();openSettings(current);return;}
+  event.preventDefault();navigate(current.url,event.metaKey||event.ctrlKey||event.shiftKey,event.shiftKey);
+ });
+ tile.addEventListener('auxclick',event=>{const current=bookmarks.find(item=>item.id===tile.dataset.id);if(current&&event.button===1&&!batchMode){event.preventDefault();navigate(current.url,true,false);}});
+ tile.addEventListener('keydown',event=>{const current=bookmarks.find(item=>item.id===tile.dataset.id);if(!current)return;if(batchMode&&(event.key==='Enter'||event.key===' ')){event.preventDefault();toggleBatchSelection(current);return;}if(event.altKey&&event.key==='Enter'){event.preventDefault();openSettings(current);}if(!batchMode&&event.altKey&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();move(current.id,event.key==='ArrowLeft'?-1:1);}if(!batchMode&&(event.key==='Enter'||event.key===' ')){event.preventDefault();navigate(current.url,event.metaKey||event.ctrlKey||event.shiftKey,event.shiftKey);}});
+ tile.addEventListener('dragstart',event=>event.preventDefault());
+ return tile;
+}
+function updateTile(tile,b,index,metrics){
+ tile.dataset.id=b.id;tile.dataset.index=String(index);tile.title=b.title;tile.setAttribute('aria-label',b.title+t('iconActionHint'));
+ tile.querySelector('.label').textContent=b.title;
+ const remove=tile.querySelector('.delete-bookmark');remove.setAttribute('aria-label',t('deleteBookmark',{title:b.title}));
+ const selected=selectedIds.has(b.id);tile.classList.toggle('is-selected',selected);tile.setAttribute('aria-pressed',batchMode?String(selected):'false');
+ const position=gridPosition(index,metrics);tile.style.setProperty('--tile-x',position.x+'px');tile.style.setProperty('--tile-y',position.y+'px');tile.style.setProperty('--shake-delay',(-(index%7)*23)+'ms');
+}
+function measureGrid(){
+ const style=getComputedStyle(grid),rect=grid.getBoundingClientRect();
+ return computeGridWindow({
+  count:bookmarks.length,gridWidth:grid.clientWidth,gridTop:rect.top+scrollY,
+  paddingLeft:parseFloat(style.paddingLeft),paddingRight:parseFloat(style.paddingRight),paddingTop:parseFloat(style.paddingTop),paddingBottom:parseFloat(style.paddingBottom),
+  columnGap:parseFloat(style.columnGap),rowGap:parseFloat(style.rowGap),cellWidth:parseFloat(style.getPropertyValue('--grid-cell'))||144,cellHeight:104,
+  viewportTop:scrollY,viewportHeight:innerHeight,minHeight:innerHeight
+ });
+}
 async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(b.url),animate=true){
  const version=(artworkVersions.get(slot)||0)+1;artworkVersions.set(slot,version);
  const selected=selectedItem(p,record),content=p.appearance==='letter'||!selected?b.title[0]:selected.blob?await artworkFingerprint(selected.blob):JSON.stringify([selected.glyph,selected.background,selected.foreground]);
@@ -72,35 +117,34 @@ async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(
  const key=JSON.stringify([b.title,p,selected?.url,selected?.background,content]),changed=slot.dataset.artwork!==content;slot.dataset.artwork=content;
  return presentIcon(slot,icon(b,p,record),key,{animate:animate&&changed});
 }
-function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=grid.querySelector(`[data-id="${CSS.escape(other.id)}"]`);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
-async function render(){const version=++renderVersion;
- const old=new Map([...grid.children].map(el=>[el.dataset.id,el])),next=[];const artworks=[];
- for(const b of bookmarks){let a=old.get(b.id);old.delete(b.id);
-  if(!a){a=document.createElement('button');a.type='button';a.className='tile';a.dataset.id=b.id;a.draggable=false;
-   const slot=document.createElement('span');slot.className='icon-slot';const label=document.createElement('span');label.className='label';a.append(slot,label);
-   a.addEventListener('click',e=>{const current=bookmarks.find(x=>x.id===a.dataset.id);if(!current)return;if(e.altKey){e.preventDefault();openSettings(current);return;}e.preventDefault();navigate(current.url,e.metaKey||e.ctrlKey||e.shiftKey,e.shiftKey);});
-   a.addEventListener('auxclick',e=>{const current=bookmarks.find(x=>x.id===a.dataset.id);if(current&&e.button===1){e.preventDefault();navigate(current.url,true,false);}});
-   a.addEventListener('keydown',e=>{const current=bookmarks.find(x=>x.id===a.dataset.id);if(!current)return;if(e.altKey&&e.key==='Enter'){e.preventDefault();openSettings(current);}if(e.altKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(current.id,e.key==='ArrowLeft'?-1:1);}});
-   a.addEventListener('dragstart',e=>e.preventDefault());
-  }
-  a.title=b.title;a.setAttribute('aria-label',b.title+t('iconActionHint'));a.querySelector('.label').textContent=b.title;
-  const slot=a.querySelector('.icon-slot');if(!slot.firstElementChild)slot.append(icon(b,{...(prefs[b.id]||defaults(b)),appearance:'letter'},null));
-  artworks.push([slot,b]);next.push(a);
+function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
+async function render(){
+ const version=++renderVersion,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
+ const keep=new Set(bookmarks.slice(metrics.startIndex,metrics.endIndex).map(b=>b.id));if(pointerDrag?.id)keep.add(pointerDrag.id);
+ for(const [id,tile] of mountedTiles)if(!keep.has(id)&&!deletingIds.has(id)){mountedTiles.delete(id);tile.remove();}
+ const artworks=[];
+ for(let index=metrics.startIndex;index<metrics.endIndex;index++){
+  const b=bookmarks[index];if(!b)continue;let tile=mountedTiles.get(b.id);
+  if(!tile){tile=createTile();mountedTiles.set(b.id,tile);}
+  updateTile(tile,b,index,metrics);const slot=tile.querySelector('.icon-slot');
+  if(!slot.firstElementChild)slot.append(icon(b,{...(prefs[b.id]||defaults(b)),appearance:'letter'},null));
+  if(!tile.isConnected)grid.append(tile);artworks.push([slot,b]);
  }
- if(version!==renderVersion)return;for(const el of old.values())el.remove();
- next.forEach((el,i)=>{if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);});
+ if(version!==renderVersion)return;
+ const fits=metrics.height<=innerHeight;document.documentElement.classList.toggle('grid-fits',fits);if(fits&&scrollY)scrollTo(0,0);
  await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b)));
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
-  const tiles=[...grid.children],before=new Map(tiles.map(el=>[el,el.getBoundingClientRect()]));
-  const nodes=new Map(tiles.map(el=>[el.dataset.id,el]));
+  const tiles=[...mountedTiles.values()],before=new Map(tiles.map(el=>[el,el.getBoundingClientRect()]));
   for(const el of tiles)for(const animation of el.getAnimations())animation.cancel();
-  for(const id of ids){const node=nodes.get(id);if(node)grid.append(node);}
   const map=new Map(bookmarks.map(b=>[b.id,b]));bookmarks=ids.map(id=>map.get(id)).filter(Boolean);
+  const metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
+  const positions=new Map(bookmarks.map((b,index)=>[b.id,index]));
+  for(const [id,tile]of mountedTiles){const index=positions.get(id);if(index===undefined)continue;const b=bookmarks[index];updateTile(tile,b,index,metrics);}
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
   for(const el of tiles){if(el.classList.contains('drag-placeholder'))continue;const old=before.get(el),now=el.getBoundingClientRect(),dx=old.left-now.left,dy=old.top-now.top;
-    if(Math.abs(dx)+Math.abs(dy)>.5)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'translate(0,0)'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
+    if(Math.abs(dx)+Math.abs(dy)>.5)el.animate([{translate:`${dx}px ${dy}px`},{translate:'0px 0px'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'});
   }
 }
 async function saveOrder(ids){order=[...ids];animateOrder(ids);try{await chrome.storage.local.set({order});}catch{setText('status','orderFailed');}}
@@ -108,7 +152,7 @@ let pointerDrag=null,suppressDragClick=false;
 grid.addEventListener('click',e=>{if(suppressDragClick){e.preventDefault();e.stopImmediatePropagation();suppressDragClick=false;}},true);
 grid.addEventListener('pointerdown',e=>{
   suppressDragClick=false;
-  if(e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.pointerType==='touch')return;
+  if(batchMode||e.button!==0||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||e.pointerType==='touch')return;
   const tile=e.target.closest('.tile');if(!tile)return;suppressDragClick=false;
   const rect=tile.getBoundingClientRect();pointerDrag={tile,id:tile.dataset.id,pointer:e.pointerId,startX:e.clientX,startY:e.clientY,x:e.clientX,y:e.clientY,offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,original:bookmarks.map(b=>b.id),active:false,frame:0};
 });
@@ -118,11 +162,9 @@ function dragFrame() {
   const speed=d.y<edge?-Math.min(16,(edge-d.y)/4):d.y>viewport-edge?Math.min(16,(d.y-viewport+edge)/4):0;
   if(speed)scrollBy(0,speed);
   d.ghost.style.transform=`translate(${d.x-d.offsetX}px,${d.y-d.offsetY}px)`;
-  const x=d.x-d.offsetX+72,y=d.y-d.offsetY+52,tiles=[...grid.children];
-  let nearest=0,distance=Infinity;
-  const gridBounds=grid.getBoundingClientRect();tiles.forEach((el,i)=>{const cx=gridBounds.left+el.offsetLeft+72,cy=gridBounds.top+el.offsetTop+52,dist=(cx-x)**2+(cy-y)**2;if(dist<distance){distance=dist;nearest=i;}});
+  const gridBounds=grid.getBoundingClientRect(),nearest=gridIndexAtPoint(d.x-gridBounds.left,d.y-gridBounds.top,virtualMetrics);
   const ids=bookmarks.map(b=>b.id),from=ids.indexOf(d.id);
-  if(nearest!==from){ids.splice(from,1);ids.splice(nearest,0,d.id);animateOrder(ids);}
+  if(nearest>=0&&nearest!==from){ids.splice(from,1);ids.splice(nearest,0,d.id);animateOrder(ids);}
   d.frame=requestAnimationFrame(dragFrame);
 }
 addEventListener('pointermove',e=>{
@@ -147,9 +189,47 @@ function finishDrag(cancel=false) {
   }
 }
 addEventListener('pointerup',()=>finishDrag());addEventListener('pointercancel',()=>finishDrag(true));
-addEventListener('keydown',e=>{if(e.key==='Escape'&&pointerDrag){e.preventDefault();finishDrag(true);}});
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(pointerDrag){e.preventDefault();finishDrag(true);}else if(batchMode){e.preventDefault();toggleBatchMode();}});
 addEventListener('blur',()=>finishDrag(true));
-function move(id,delta){const ids=bookmarks.map(b=>b.id),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];saveOrder(ids).then(()=>grid.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus());}
+function move(id,delta){const ids=bookmarks.map(b=>b.id),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];saveOrder(ids).then(()=>mountedTiles.get(id)?.focus());}
+function syncBatchBar(){
+ const bar=$('batch-bar'),button=$('batch-delete'),count=selectedIds.size;
+ grid.classList.toggle('batch-mode',batchMode);bar.classList.toggle('is-visible',batchMode);bar.setAttribute('aria-hidden',String(!batchMode));
+ grid.setAttribute('aria-busy',String(batchDeleting));
+ button.textContent=t('deleteSelected',{count});button.dataset.count=String(count);button.disabled=!batchMode||batchDeleting||count===0;
+}
+function toggleBatchMode(){
+ if(batchDeleting)return;
+ batchMode=!batchMode;selectedIds.clear();$('batch-status').textContent='';
+ for(const [id,tile]of mountedTiles){tile.classList.remove('is-selected');tile.setAttribute('aria-pressed','false');if(batchMode)updateTile(tile,bookmarks.find(b=>b.id===id),Number(tile.dataset.index),virtualMetrics);}
+ syncBatchBar();
+}
+async function animateDeletionBatch(chunk){
+ let animated=false;
+ for(const item of chunk){const tile=mountedTiles.get(item.id);if(!tile)continue;animated=true;tile.classList.add('is-deleting');deletingIds.add(item.id);}
+ if(animated)await new Promise(resolve=>setTimeout(resolve,DELETE_ANIMATION_MS));
+}
+async function deleteBookmarks(targets){
+ if(batchDeleting)return;
+ const unique=[...new Map(targets.map(item=>[item.id,item])).values()].filter(item=>bookmarks.some(bookmark=>bookmark.id===item.id));
+ if(!unique.length)return;
+ batchDeleting=true;pendingBatchReload=false;syncBatchBar();setText('status',null);
+ const {failures}=await deleteBookmarkBatches({
+  items:unique,
+  remove:item=>chrome.bookmarks.remove(item.id),
+  onBatch:async chunk=>{
+   await animateDeletionBatch(chunk);
+   const ids=new Set(chunk.map(item=>item.id));bookmarks=bookmarks.filter(item=>!ids.has(item.id));
+   for(const id of ids){selectedIds.delete(id);deletingIds.delete(id);mountedTiles.get(id)?.remove();mountedTiles.delete(id);}
+   void render();
+  }
+ });
+ batchDeleting=false;pendingBatchReload=false;
+ await load({refreshRecords:true});
+ $('batch-status').textContent=failures.length?t('deleteRollback',{count:failures.length}):'';
+ syncBatchBar();
+}
+$('batch-delete').onclick=()=>{const chosen=bookmarks.filter(item=>selectedIds.has(item.id));if(chosen.length)deleteBookmarks(chosen);};
 const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPruneMisses});
 missCache.prune().catch(()=>{});
 const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:redrawIcon,missCache});
@@ -164,7 +244,7 @@ async function load({refreshRecords=false}={}){const v=++loadVersion;try{
  await Promise.all(Array.from({length:6},async()=>{while(i<pending.length&&v===loadVersion){try{await getRecord(pending[i++]);}catch{}}}));
  }catch{setText('status','bookmarksFailed');}}
 async function refreshFromSync(){pendingSyncRefresh=false;const saved=await chrome.storage.local.get(['prefs','order','managedFolderId']);managedFolderId=saved.managedFolderId;prefs=saved.prefs||{};order=saved.order||[];await load({refreshRecords:true});}
-function bookmarkReload(){clearTimeout(bookmarkTimer);if(cloudBusy){pendingSyncRefresh=true;return;}bookmarkTimer=setTimeout(()=>load(),80);}
+function bookmarkReload(){clearTimeout(bookmarkTimer);if(batchDeleting){pendingBatchReload=true;return;}if(cloudBusy){pendingSyncRefresh=true;return;}bookmarkTimer=setTimeout(()=>load(),80);}
 
 const dropdowns=new Map();
 
@@ -256,11 +336,14 @@ $('reset').onclick=async()=>{
 };
 $('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
-observeGridReflow(grid,()=>Boolean(pointerDrag?.active));
-observeGridScroll(grid);
+function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
+const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
+gridVisibilityObserver.observe(grid);
+addEventListener('scroll',requestVirtualRender,{passive:true});
+addEventListener('resize',requestVirtualRender);
 applyTranslations();updateThemeIcons();const syncNoticeUI=createSyncNotices({api:chrome});
 addEventListener('yiu-languagechange',()=>{
-  applyTranslations();render();colorPicker.refreshLocale();
+  applyTranslations();render();syncBatchBar();colorPicker.refreshLocale();
   if(active){fillSources();syncControls();updatePreview();$('reset').textContent=t($('reset').classList.contains('reset-done')?'resetDone':$('reset').disabled?'resetting':'resetButton');}
 });
 try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();}catch{setText('status','extensionOnly');}

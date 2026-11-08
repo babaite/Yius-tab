@@ -16,6 +16,7 @@ export default defineConfig({
     targetUrl:'https://example.com',
     playwright:{
      headless:false,
+     slowMo:0,
      userDataDir:true
     }
    }
