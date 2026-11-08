@@ -65,6 +65,15 @@ describe('Yius-tab extension',()=>{
   const initialNodes=await page.locator('#grid *').count();
   expect(initial).toBeLessThan(100);
   expect(initialNodes).toBeLessThan(800);
+  const slot=page.locator('.tile .icon-slot').first(),icon=page.locator('.tile .icon').first();
+  const iconSeparation={
+   outerShadow:await slot.evaluate(element=>getComputedStyle(element).boxShadow),
+   stroke:await icon.evaluate(element=>{const style=getComputedStyle(element,'::after');return {background:style.backgroundImage,blend:style.mixBlendMode,padding:style.paddingTop};})
+  };
+  expect(iconSeparation.outerShadow).not.toBe('none');
+  expect(iconSeparation.stroke.background).toContain('linear-gradient');
+  expect(iconSeparation.stroke.blend).toBe('soft-light');
+  expect(iconSeparation.stroke.padding).toBe('1.5px');
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   await expect.poll(()=>page.locator('.tile .label').allTextContents()).toContain('Virtual bookmarks 499');
   expect(await page.locator('.tile').count()).toBeLessThan(100);

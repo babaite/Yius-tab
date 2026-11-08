@@ -49,7 +49,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yius-tab-1.04B.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+构建结果位于 `dist/Yius-tab-1.04C.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
 
 ## 测试
 
