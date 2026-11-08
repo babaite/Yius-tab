@@ -68,12 +68,16 @@ describe('Yius-tab extension',()=>{
   const slot=page.locator('.tile .icon-slot').first(),icon=page.locator('.tile .icon').first();
   const iconSeparation={
    outerShadow:await slot.evaluate(element=>getComputedStyle(element).boxShadow),
-   stroke:await icon.evaluate(element=>{const style=getComputedStyle(element,'::after');return {background:style.backgroundImage,blend:style.mixBlendMode,padding:style.paddingTop};})
+   clip:await slot.evaluate(element=>{const style=getComputedStyle(element);return {transform:style.transform,backface:style.backfaceVisibility};}),
+   stroke:await icon.evaluate(element=>{const style=getComputedStyle(element,'::after');return {background:style.backgroundImage,blend:style.mixBlendMode,padding:style.paddingTop,filter:style.filter};})
   };
   expect(iconSeparation.outerShadow).not.toBe('none');
+  expect(iconSeparation.clip.transform).not.toBe('none');
+  expect(iconSeparation.clip.backface).toBe('hidden');
   expect(iconSeparation.stroke.background).toContain('linear-gradient');
   expect(iconSeparation.stroke.blend).toBe('soft-light');
   expect(iconSeparation.stroke.padding).toBe('1.5px');
+  expect(iconSeparation.stroke.filter).toContain('blur');
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
   await expect.poll(()=>page.locator('.tile .label').allTextContents()).toContain('Virtual bookmarks 499');
   expect(await page.locator('.tile').count()).toBeLessThan(100);
