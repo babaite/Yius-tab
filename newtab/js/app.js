@@ -142,7 +142,7 @@ async function render(){
  const version=++renderVersion,animateArtwork=initialGridRendered,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
  const keep=new Set(bookmarks.slice(metrics.startIndex,metrics.endIndex).map(b=>b.id));if(pointerDrag?.id)keep.add(pointerDrag.id);
  for(const [id,tile] of mountedTiles)if(!keep.has(id)&&!deletingIds.has(id)){mountedTiles.delete(id);tile.remove();}
- const artworks=[];
+ const artworks=[],deferredTiles=animateArtwork?null:[];
  for(let index=metrics.startIndex;index<metrics.endIndex;index++){
   const b=bookmarks[index];if(!b)continue;let tile=mountedTiles.get(b.id);
   if(!tile){tile=createTile();mountedTiles.set(b.id,tile);}
@@ -151,12 +151,15 @@ async function render(){
    const preferences={...(prefs[b.id]||defaults(b))};
    slot.append(icon(b,animateArtwork?{...preferences,appearance:'letter'}:preferences,animateArtwork?null:records.get(b.url)));
   }
-  if(!tile.isConnected)grid.append(tile);artworks.push([slot,b]);
+  if(!tile.isConnected){if(deferredTiles)deferredTiles.push(tile);else grid.append(tile);}
+  artworks.push([slot,b]);
  }
  if(version!==renderVersion)return;
  const fits=metrics.height<=innerHeight;document.documentElement.classList.toggle('grid-fits',fits);if(fits&&scrollY)scrollTo(0,0);
  await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b,prefs[b.id]||defaults(b),records.get(b.url),animateArtwork)));
- if(version===renderVersion)initialGridRendered=true;
+ if(version!==renderVersion)return;
+ if(deferredTiles)for(const tile of deferredTiles)grid.append(tile);
+ initialGridRendered=true;
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
