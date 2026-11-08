@@ -1,12 +1,51 @@
 import {iconError as uiError} from '../errors.js';
+
 export const MAX_BYTES=3*1024*1024;
-export function webURL(value, base) { if(typeof value!=='string'||!value.trim())return null;try { const u=new URL(value,base);return ['https:','http:'].includes(u.protocol)?u.href:null; } catch {return null;} }
-export async function request(url,{signal,timeout=3500}={}) {
-  const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout)});
-  if(!response.ok)throw uiError('httpError',{code:response.status});
-  if(Number(response.headers.get('content-length'))>MAX_BYTES)throw uiError('fileTooLarge');
-  if(!response.body)throw uiError('emptyResponse');
-  const reader=response.body.getReader();let total=0;const chunks=[];
-  while(true){const {done,value}=await reader.read();if(done)break;total+=value.byteLength;if(total>MAX_BYTES){await reader.cancel();throw uiError('fileTooLarge');}chunks.push(value);}
-  return {blob:new Blob(chunks,{type:response.headers.get('content-type')||''}),url:response.url||url};
+export const ICON_TIMEOUT_MS=2500;
+export const ICON_STATE=Object.freeze({HIT:'hit',MISS:'miss',UNKNOWN:'unknown'});
+
+export function webURL(value,base){
+ if(typeof value!=='string'||!value.trim())return null;
+ try{const url=new URL(value,base);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}
+}
+
+export function iconResultError(result){
+ const error=uiError(result.state===ICON_STATE.MISS?'emptyResponse':result.status?'httpError':'fetchFailed',result.status?{code:result.status}:{});
+ error.iconState=result.state;
+ error.status=result.status;
+ return error;
+}
+
+export async function request(url,{signal,timeout=ICON_TIMEOUT_MS,fetcher=(...args)=>fetch(...args)}={}){
+ const controller=new AbortController();
+ const abort=()=>controller.abort(signal?.reason);
+ if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
+ const timer=setTimeout(()=>controller.abort(new DOMException('Icon request timed out','TimeoutError')),timeout);
+ try{
+  let response;
+  try{response=await fetcher(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});}
+  catch(error){return {state:ICON_STATE.UNKNOWN,url,error};}
+  if(response.status===404)return {state:ICON_STATE.MISS,status:404,url:response.url||url};
+  if(response.status===429||response.status>=500||!response.ok)return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url};
+  if(Number(response.headers.get('content-length'))>MAX_BYTES)return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url,error:uiError('fileTooLarge')};
+  if(!response.body)return {state:ICON_STATE.MISS,status:response.status,url:response.url||url};
+  const reader=response.body.getReader(),chunks=[];let total=0;
+  try{
+   while(true){
+    const {done,value}=await reader.read();
+    if(done)break;
+    total+=value.byteLength;
+    if(total>MAX_BYTES){await reader.cancel();return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url,error:uiError('fileTooLarge')};}
+    chunks.push(value);
+   }
+  }catch(error){
+   try{await reader.cancel();}catch{}
+   return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url,error};
+  }
+  if(total===0)return {state:ICON_STATE.MISS,status:response.status,url:response.url||url};
+  return {state:ICON_STATE.HIT,status:response.status,url:response.url||url,blob:new Blob(chunks,{type:response.headers.get('content-type')||''})};
+ }finally{
+  clearTimeout(timer);
+  signal?.removeEventListener('abort',abort);
+ }
 }

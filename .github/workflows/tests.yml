@@ -1,0 +1,27 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: find core newtab options sync tools -type f -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Test folder identity
+        run: node tools/test-folder-identity.mjs
+      - name: Test icon states
+        run: node tools/test-icon-loader.mjs
+      - name: Test sync events
+        run: node tools/test-sync-events.mjs
+      - name: Test sync integration
+        run: node tools/test-sync-integration.mjs

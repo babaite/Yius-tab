@@ -6,6 +6,31 @@ export const strong=tag=>typeof tag==='string'&&tag.length<=512&&!tag.startsWith
 export const REQUEST_TIMEOUT_MS=10000;
 export const MAX_RETRIES=3;
 const transientStatus=status=>status===408||status===425||status===429||status>=500;
+function decodeXML(value){
+ return String(value).replace(/&#x([a-f\d]+);/gi,(_,hex)=>String.fromCodePoint(parseInt(hex,16))).replace(/&#(\d+);/g,(_,decimal)=>String.fromCodePoint(Number(decimal))).replaceAll('&quot;','"').replaceAll('&apos;',"'").replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+}
+function canonicalPath(value,base){
+ try{const path=new URL(decodeXML(value).trim(),base).pathname;return decodeURIComponent(path).replace(/\/+/g,'/').replace(/\/$/,'')||'/';}catch{return null;}
+}
+export function parseMultistatusTag(xml,url){
+ const responses=[...String(xml).matchAll(/<(?:[\w.-]+:)?response\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?response>/gi)];
+ const expected=canonicalPath(url,url);
+ let found=false,missing=false,tag=null;
+ for(const response of responses){
+  const body=response[1]||'';
+  const href=body.match(/<(?:[\w.-]+:)?href\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?href>/i);
+  if(!href||canonicalPath(href[1],url)!==expected)continue;
+  found=true;
+  const etag=body.match(/<(?:[\w.-]+:)?getetag\b[^>]*>([^<]*)<\/(?:[\w.-]+:)?getetag>/i);
+  if(etag){
+   const value=decodeXML(etag[1]).trim();
+   if(strong(value))tag=value;
+  }
+  const withoutProperties=body.replace(/<(?:[\w.-]+:)?propstat\b[^>]*>[\s\S]*?<\/(?:[\w.-]+:)?propstat>/gi,'');
+  if(/<(?:[\w.-]+:)?status\b[^>]*>\s*HTTP\/\d(?:\.\d)?\s+404\b/i.test(withoutProperties))missing=true;
+ }
+ return {found,missing:found&&missing&&!tag,tag};
+}
 export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=()=>{},sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms)),random=Math.random,requestTimeout=REQUEST_TIMEOUT_MS,maxRetries=MAX_RETRIES}){
  let consecutiveFailures=0;
  function retryDelay(retry){const base=1000*Math.pow(2,retry);return Math.round(base*(1+Math.min(.999,Math.max(0,random()))));}
@@ -44,22 +69,33 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   if(properties.ok){const xml=new TextDecoder().decode(await bytes(properties));const match=xml.match(/<(?:[\w-]+:)?getetag\b[^>]*>([^<]*)<\//i);if(match)tag=match[1].trim().replaceAll('&quot;','"').replaceAll('&amp;','&');}
   return tag;
  }
+ async function fallbackTag(config,url,options={}){
+  let response=await request(config,'HEAD',url,options);
+  if(response.status===404)return null;
+  let tag=response.headers.get('etag');
+  if(response.ok&&strong(tag))return tag;
+  if(![200,204,405,501].includes(response.status))throw failure('syncHTTP',response.status);
+  const {headers={},...requestOptions}=options;
+  response=await request(config,'GET',url,{...requestOptions,headers:{...headers,Range:'bytes=0-0'}});
+  if(response.status===404)return null;
+  if(!response.ok)throw failure('syncHTTP',response.status);
+  tag=response.headers.get('etag');
+  try{if(response.body)await response.body.cancel();}catch{}
+  if(strong(tag))return tag;
+  throw failure('syncUnsupported','read-etag');
+ }
  async function readTag(config,url=config.url,options={}){
   const properties=await request(config,'PROPFIND',url,{body:'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>',headers:{Depth:'0','Content-Type':'application/xml'},...options});
   if(properties.status===404)return null;
-  if(properties.status!==207)throw failure('syncHTTP',properties.status);
-  const xml=new TextDecoder().decode(await bytes(properties,1024*1024));
-  const responseCount=(xml.match(/<(?:[\w.-]+:)?response\b/gi)||[]).length;
-  const hrefs=[...xml.matchAll(/<(?:[\w.-]+:)?href\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?href>/gi)].map(match=>match[1].trim());
-  const match=xml.match(/<(?:[\w.-]+:)?getetag\b[^>]*>([^<]*)<\/(?:[\w.-]+:)?getetag>/i);
-  let hrefMatches=false;
-  if(hrefs.length===1){
-   try{const href=new URL(hrefs[0].replaceAll('&amp;','&'),url);hrefMatches=href.origin===new URL(url).origin&&decodeURIComponent(href.pathname)===decodeURIComponent(new URL(url).pathname);}catch{}
-  }
-  if(responseCount!==1||hrefs.length!==1||!hrefMatches||!match)throw failure('syncIncompleteListing');
-  const tag=match[1].trim().replaceAll('&quot;','"').replaceAll('&amp;','&');
-  if(!strong(tag))throw failure('syncUnsupported','propfind-etag');
-  return tag;
+  const headerTag=properties.headers.get('etag');
+  if(strong(headerTag))return headerTag;
+  if(properties.status===207){
+   const xml=new TextDecoder().decode(await bytes(properties,1024*1024));
+   const parsed=parseMultistatusTag(xml,url);
+   if(parsed.tag)return parsed.tag;
+   if(parsed.missing)return null;
+  }else if(![200,405,501].includes(properties.status))throw failure('syncHTTP',properties.status);
+  return fallbackTag(config,url,options);
  }
  async function probe(config,meta,key){
   const keyHash=await hashBlob(new Blob([key]));if(meta.probed===keyHash)return;
@@ -74,5 +110,5 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
    meta.probed=keyHash;
   }finally{try{await request(config,'DELETE',url);}catch{}}
  }
- return {request,bytes,versionTag,probe,readTag,consecutiveFailures:()=>consecutiveFailures};
+ return {request,bytes,versionTag,probe,readTag,fallbackTag,consecutiveFailures:()=>consecutiveFailures};
 }

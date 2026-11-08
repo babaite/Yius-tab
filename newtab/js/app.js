@@ -9,12 +9,12 @@ import {ensureManagedFolder,isFolderMarker} from '../../sync/folder.js';
 import {createSourceMenu} from './source-menu.js';
 import {presentIcon,artworkFingerprint} from './icon-motion.js';
 import {createIconAcquisition} from '../../core/icons/acquisition.js';
+import {createMissCache} from '../../core/icons/miss-cache.js';
 import {createSyncNotices} from './notices.js';
-import {installSyncStatus} from './sync-status.js';
 import {thirdPartyURL} from './settings.js';
 import {t,uiError,setText,applyTranslations} from './i18n.js';
 import {updateThemeIcons} from './theme.js';
-import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fallbackColor} from './icons.js';
+import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fallbackColor,dbReadMiss,dbStoreMiss,dbPruneMisses} from './icons.js';
 import {createColorPicker} from './color-picker.js';
 import {observeGridReflow,observeGridScroll} from './layout.js';
 const $=id=>document.getElementById(id);
@@ -48,7 +48,7 @@ function icon(b,p=prefs[b.id]||defaults(b),record=records.get(b.url)) {
     el.style.setProperty('--glyph-color',letter?'#ffffff':selected.foreground||'#ffffff');
     if(!letter&&selected.glyph.length>1)el.style.setProperty('--glyph-size','26px');
     el.append(text);
-  }else{const img=new Image();img.alt='';img.draggable=false;img.src=blobURL(selected.blob);el.append(img);}
+  }else{const img=new Image();img.alt='';img.draggable=false;img.loading='eager';img.decoding='async';img.src=blobURL(selected.blob);el.append(img);}
   return el;
 }
 function colorInputValue(b,p) {
@@ -74,7 +74,7 @@ async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(
 }
 function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=grid.querySelector(`[data-id="${CSS.escape(other.id)}"]`);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
 async function render(){const version=++renderVersion;
- const old=new Map([...grid.children].map(el=>[el.dataset.id,el])),next=[],ready=[];
+ const old=new Map([...grid.children].map(el=>[el.dataset.id,el])),next=[];const artworks=[];
  for(const b of bookmarks){let a=old.get(b.id);old.delete(b.id);
   if(!a){a=document.createElement('button');a.type='button';a.className='tile';a.dataset.id=b.id;a.draggable=false;
    const slot=document.createElement('span');slot.className='icon-slot';const label=document.createElement('span');label.className='label';a.append(slot,label);
@@ -84,10 +84,12 @@ async function render(){const version=++renderVersion;
    a.addEventListener('dragstart',e=>e.preventDefault());
   }
   a.title=b.title;a.setAttribute('aria-label',b.title+t('iconActionHint'));a.querySelector('.label').textContent=b.title;
-  ready.push(showArtwork(a.querySelector('.icon-slot'),b,undefined,undefined,a.isConnected));next.push(a);
+  const slot=a.querySelector('.icon-slot');if(!slot.firstElementChild)slot.append(icon(b,{...(prefs[b.id]||defaults(b)),appearance:'letter'},null));
+  artworks.push([slot,b]);next.push(a);
  }
- await Promise.all(ready);if(version!==renderVersion)return;for(const el of old.values())el.remove();
+ if(version!==renderVersion)return;for(const el of old.values())el.remove();
  next.forEach((el,i)=>{if(grid.children[i]!==el)grid.insertBefore(el,grid.children[i]||null);});
+ await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b)));
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
@@ -148,7 +150,9 @@ addEventListener('pointerup',()=>finishDrag());addEventListener('pointercancel',
 addEventListener('keydown',e=>{if(e.key==='Escape'&&pointerDrag){e.preventDefault();finishDrag(true);}});
 addEventListener('blur',()=>finishDrag(true));
 function move(id,delta){const ids=bookmarks.map(b=>b.id),i=ids.indexOf(id),j=i+delta;if(j<0||j>=ids.length)return;[ids[i],ids[j]]=[ids[j],ids[i]];saveOrder(ids).then(()=>grid.querySelector(`[data-id="${CSS.escape(id)}"]`)?.focus());}
-const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',getBookmarks:()=>bookmarks,onRecord:redrawIcon});
+const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPruneMisses});
+missCache.prune().catch(()=>{});
+const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:redrawIcon,missCache});
 const {getRecord}=acquisitionService;
 const iconEditor=createIconEditor({records,store,localIcon});
 
@@ -254,7 +258,7 @@ $('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...pr
 installScrollEffects(document.querySelector('.top-blur'));
 observeGridReflow(grid,()=>Boolean(pointerDrag?.active));
 observeGridScroll(grid);
-applyTranslations();updateThemeIcons();const syncNoticeUI=createSyncNotices({api:chrome});installSyncStatus({api:chrome});
+applyTranslations();updateThemeIcons();const syncNoticeUI=createSyncNotices({api:chrome});
 addEventListener('yiu-languagechange',()=>{
   applyTranslations();render();colorPicker.refreshLocale();
   if(active){fillSources();syncControls();updatePreview();$('reset').textContent=t($('reset').classList.contains('reset-done')?'resetDone':$('reset').disabled?'resetting':'resetButton');}

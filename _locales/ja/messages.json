@@ -449,6 +449,9 @@
   "syncDiagnostics": {
     "message": "同期診断をダウンロード"
   },
+  "folderMarkerDuplicate": {
+    "message": "{count} 個の重複マーカーを検出しました。ブックマークを確認してください。"
+  },
   "syncNowAction": {
     "message": "今すぐ同期"
   },

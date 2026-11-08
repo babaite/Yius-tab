@@ -13,7 +13,8 @@ import {
  newULID,
  reconcileChanges
 } from '../core/sync/change-log.js';
-import {createWebDAV,REQUEST_TIMEOUT_MS} from '../core/net/webdav.js';
+import {createWebDAV,parseMultistatusTag,REQUEST_TIMEOUT_MS} from '../core/net/webdav.js';
+import {cloudFileURL} from '../core/config/settings.js';
 
 const settings=newULID(1),order=newULID(2),siteId=newULID(3),deviceA=newULID(4),deviceB=newULID(5);
 const preference={appearance:'image',color:null,customColor:false,scale:100,source:'auto',offsetX:0,offsetY:0};
@@ -118,17 +119,61 @@ const log=(changes)=>({format:CHANGE_LOG_FORMAT,schema:CHANGE_LOG_SCHEMA,log_id:
 
 {
  const api={storage:{local:{get:async()=>({settings:{cloud:{enabled:true,url:'https://dav.example/sync.json',username:'',password:''}}})}}};
- let attempts=0;
- const fetcher=async()=>{
-  attempts++;
-  return new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>',{status:207});
+ const calls=[];
+ const fetcher=async(url,{method}={})=>{
+  calls.push(method);
+  if(method==='PROPFIND')return new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>',{status:207});
+  return new Response(null,{status:200,headers:{ETag:'"head-etag"'}});
  };
  const dav=createWebDAV({api,fetcher,isOnline:()=>true,sleep:async()=>{},random:()=>0,maxRetries:0});
- await assert.rejects(
-  ()=>dav.readTag({enabled:true,url:'https://dav.example/sync.json',username:'',password:''}),
-  error=>error.message==='syncIncompleteListing'
- );
- assert.equal(attempts,1);
+ assert.equal(await dav.readTag({enabled:true,url:'https://dav.example/sync.json',username:'',password:''}),'"head-etag"');
+ assert.deepEqual(calls,['PROPFIND','HEAD']);
+}
+
+{
+ const url='https://dav.example/folder/yius-tab.json';
+ const xml='<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav.example/other.json</d:href><d:propstat><d:prop><d:getetag>"wrong"</d:getetag></d:prop></d:propstat></d:response><d:response><d:href>https://dav.example/folder/yius%2Dtab.json</d:href><d:propstat><d:prop><d:getetag>&quot;target&quot;</d:getetag></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>';
+ assert.deepEqual(parseMultistatusTag(xml,url),{found:true,missing:false,tag:'"target"'});
+}
+
+{
+ const api={storage:{local:{get:async()=>({settings:{cloud:{enabled:true,url:'https://dav.example/sync.json',username:'',password:''}}})}}};
+ let rangeHeader=null;
+ const fetcher=async(_url,{method,headers={}}={})=>{
+  if(method==='PROPFIND')return new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>',{status:207});
+  if(method==='HEAD')return new Response(null,{status:405});
+  rangeHeader=headers.Range;
+  return new Response('x',{status:206,headers:{ETag:'"range-etag"'}});
+ };
+ const dav=createWebDAV({api,fetcher,isOnline:()=>true,sleep:async()=>{},random:()=>0,maxRetries:0});
+ assert.equal(await dav.readTag({enabled:true,url:'https://dav.example/sync.json',username:'',password:''}),'"range-etag"');
+ assert.equal(rangeHeader,'bytes=0-0');
+}
+
+{
+ const api={storage:{local:{get:async()=>({settings:{cloud:{enabled:true,url:'https://dav.example/sync.json',username:'',password:''}}})}}};
+ const fetcher=async(_url,{method}={})=>{
+  if(method==='PROPFIND')return new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>',{status:207});
+  return new Response(method==='GET'?'x':null,{status:200});
+ };
+ const dav=createWebDAV({api,fetcher,isOnline:()=>true,sleep:async()=>{},random:()=>0,maxRetries:0});
+ await assert.rejects(()=>dav.readTag({enabled:true,url:'https://dav.example/sync.json',username:'',password:''}),error=>error.message==='syncUnsupported');
+}
+
+{
+ assert.equal(cloudFileURL('https://dav.jianguoyun.com/dav/'),'https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json');
+ assert.equal(cloudFileURL('https://app.koofr.net/dav/Koofr'),'https://app.koofr.net/dav/Koofr/yius-tab.json');
+ assert.equal(cloudFileURL('https://cloud.example.com/remote.php/dav/files/ruyiu'),'https://cloud.example.com/remote.php/dav/files/ruyiu/yius-tab.json');
+ assert.equal(cloudFileURL('https://dav.box.com/dav'),'https://dav.box.com/dav/yius-tab.json');
+ assert.equal(cloudFileURL('https://nas.example.com:5006/home'),'https://nas.example.com:5006/home/yius-tab.json');
+ assert.equal(cloudFileURL('https://dav.example.com/custom.json'),'https://dav.example.com/custom.json');
+}
+
+{
+ const api={storage:{local:{get:async()=>({settings:{cloud:{enabled:true,url:'https://dav.example/sync.json',username:'',password:''}}})}}};
+ const fetcher=async()=>new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>/sync.json</d:href><d:status>HTTP/1.1 404 Not Found</d:status></d:response></d:multistatus>',{status:207});
+ const dav=createWebDAV({api,fetcher,isOnline:()=>true,sleep:async()=>{},random:()=>0,maxRetries:0});
+ assert.equal(await dav.readTag({enabled:true,url:'https://dav.example/sync.json',username:'',password:''}),null);
 }
 
 {
