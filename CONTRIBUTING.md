@@ -1,0 +1,41 @@
+# Contributing
+
+## Architecture boundaries
+
+- Keep pure business rules in `core/` and `sync/`; inject browser and network dependencies.
+- UI code must not perform direct network or persistence writes outside its existing adapters.
+- Do not add telemetry or external requests without documenting the data flow in `PRIVACY.md`.
+- Persistent data identity must come from fixed constants or content hashes, never extension IDs, install paths, or timestamps.
+- Reuse `UI_SPEC.md` tokens and preserve reduced-motion behavior.
+
+## Required checks
+
+Install dependencies once:
+
+```sh
+pnpm install --frozen-lockfile
+```
+
+Run the same gates as CI:
+
+```sh
+pnpm run typecheck
+pnpm run test:unit
+pnpm run package
+pnpm run test:e2e
+```
+
+The E2E command opens a headed Chromium window locally. On Linux CI it runs under `xvfb-run`.
+
+## Test rules
+
+- Mirror source paths under `tests/`: for example, `core/bookmarks/folder-identity.js` maps to `tests/core/bookmarks/folder-identity.test.ts`.
+- Any new pure logic in `core/` or `sync/` must include focused tests in the same change.
+- Core and sync unit tests must not require `chrome.*`; pass adapters or fakes into production functions.
+- Add the failure scenario to `tests/FAILING_CASES.md` before fixing a regression.
+- E2E tests are limited to high-value extension boundaries: new-tab rendering, settings persistence, and bookmark deletion.
+- Do not introduce a heavy framework or compile-time runtime dependency without documenting size and necessity in the pull request.
+
+## Pull requests
+
+Use `.github/pull_request_template.md`, link the failing regression case, and include the commands and results used for verification.

@@ -45,7 +45,21 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yius-tab-1.03.zip`。无需安装 JavaScript 构建依赖。开发者可从 `_locales` 对应的生成脚本维护翻译。
+构建结果位于 `dist/Yius-tab-1.03.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+
+## 测试
+
+测试工具仅用于开发，不会进入扩展包。安装依赖后运行：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run test:unit
+pnpm run package
+pnpm run test:e2e
+```
+
+单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/config/`、`core/net/` 和 `core/sync/` 的纯逻辑。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证新标签页渲染、设置持久化和批量删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 来源与致谢
 

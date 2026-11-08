@@ -1,0 +1,22 @@
+{
+  "name": "yius-tab",
+  "version": "1.0.3",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:unit": "vitest run --config vitest.config.ts",
+    "test:e2e": "vitest run --environment web-ext --config vitest.e2e.config.ts",
+    "package": "python3 tools/package.py",
+    "ci": "pnpm run typecheck && pnpm run test:unit && pnpm run package"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.1.1",
+    "@types/node": "25.0.1",
+    "playwright": "1.65.0",
+    "typescript": "5.8.3",
+    "vitest": "4.0.18",
+    "vitest-environment-web-ext": "0.0.4"
+  }
+}

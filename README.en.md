@@ -45,7 +45,21 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The output is written to `dist/Yius-tab-1.03.zip`. No JavaScript build dependencies are required. Developers can maintain translations with the generator scripts associated with `_locales`.
+The package is written to `dist/Yius-tab-1.03.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+
+## Tests
+
+Test tooling is development-only and is excluded from the extension package:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run test:unit
+pnpm run package
+pnpm run test:e2e
+```
+
+Vitest unit tests cover pure logic in `core/bookmarks/`, `core/config/`, `core/net/`, and `core/sync/`. Headed Playwright Chromium E2E tests load `dist/extension/` and verify new-tab rendering, settings persistence, and batch deletion. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
 
 ## Origin and acknowledgements
 
