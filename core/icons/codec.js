@@ -1,5 +1,5 @@
 import {iconError as uiError} from '../errors.js';
-import {request,MAX_BYTES} from './transport.js';
+import {request,iconResultError,ICON_STATE,MAX_BYTES} from './transport.js';
 export async function imageInfo(blob,maxBytes=MAX_BYTES) {
   if(blob.size>maxBytes)throw uiError('imageTooLarge',{max:Math.round(maxBytes/1024/1024)});
   const url=URL.createObjectURL(blob);
@@ -36,7 +36,7 @@ export async function normalizeIcon(blob){
  else if(prefix.slice(4,8)==='ftyp'&&/avif|avis/.test(prefix.slice(8,40)))type='image/avif';
  return type!==blob.type?new Blob([bytes],{type}):blob;
 }
-export async function download(url,options) { const result=await request(url,options),blob=await normalizeIcon(result.blob);const size=await imageInfo(blob);return {blob,...size,url}; }
+export async function download(url,options) { const result=await request(url,options);if(result.state!==ICON_STATE.HIT)throw iconResultError(result);const blob=await normalizeIcon(result.blob);const size=await imageInfo(blob);return {blob,...size,url:result.url||url}; }
 export async function localIcon(file){
  if(file.size>12*1024*1024)throw uiError('imageTooLarge',{max:12});
  const blob=await normalizeIcon(file);return {blob,...await imageInfo(blob,12*1024*1024)};

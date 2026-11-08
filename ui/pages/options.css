@@ -24,6 +24,8 @@ footer{padding:4px 6px}
 @media(max-width:500px){h1{font-size:25px}}
 #status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 body,body *{user-select:none;-webkit-user-select:none}
+#folder-warning{margin:-12px 0 24px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--status-error) 35%,var(--line));border-radius:var(--radius-13);corner-shape:var(--corner-g2);background:color-mix(in srgb,var(--status-error) 7%,var(--panel));color:var(--status-error);font-size:14px;line-height:1.5}
+#folder-warning[hidden]{display:none}
 #sync-feedback{min-height:0;padding:0}
 #sync-status{margin:0;font-size:14px;color:var(--muted)}
 #sync-time{margin:4px 0 0}#sync-time:empty{visibility:hidden}

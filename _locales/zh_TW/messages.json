@@ -449,6 +449,9 @@
   "syncDiagnostics": {
     "message": "下载同步诊断"
   },
+  "folderMarkerDuplicate": {
+    "message": "检测到 {count} 个重复标记，请检查书签。"
+  },
   "syncNowAction": {
     "message": "立即同步"
   },

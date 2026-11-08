@@ -449,6 +449,9 @@
   "syncDiagnostics": {
     "message": "동기화 진단 다운로드"
   },
+  "folderMarkerDuplicate": {
+    "message": "중복 폴더 마커가 {count}개 발견되었습니다. 북마크를 확인하세요."
+  },
   "syncNowAction": {
     "message": "지금 동기화"
   },

@@ -83,6 +83,10 @@ function makeWebDAV(){
    }
    return new Response(xml(url),{status:files.has(path)?207:404});
   }
+  if(method==='HEAD'){
+   const file=files.get(path);
+   return file?new Response(null,{status:200,headers:{ETag:file.etag,'Content-Length':String(new TextEncoder().encode(file.body).byteLength)}}):new Response(null,{status:404});
+  }
   if(method==='MKCOL')return new Response('',{status:201});
   if(method==='GET'){
    const file=files.get(path);if(!file)return new Response('',{status:404});
@@ -158,8 +162,7 @@ assert.equal(remote.log.changes.at(-1).payload.site.title,'Edited on browser A')
 remote.setEmptyPropfind(true);
 await engineA.run({force:true});
 assert.equal(a.site().title,'Edited on browser A');
-assert.equal(a.storage.data.syncStatus.state,'error');
-assert.equal(a.storage.data.syncStatus.errorKey,'syncIncompleteListing');
+assert.equal(a.storage.data.syncStatus.state,'synced');
 
 remote.setEmptyPropfind(false);
 remote.failNext(3);
@@ -170,6 +173,17 @@ assert.equal(a.storage.data.syncStatus.errorKey,'syncNetworkFailure');
 await engineA.run({force:true});
 assert.equal(a.storage.data.syncStatus.state,'synced');
 assert.equal(a.site().title,'Edited on browser A');
+
+{
+ const missingRemote=makeWebDAV(),missingClock={value:7000};
+ const e=makeBrowser('e'),engineE=makeEngine(e,missingRemote,missingClock);
+ await engineE.run({force:true});
+ missingRemote.clearRemote();
+ await engineE.run({force:true});
+ assert.equal(e.site().title,'Base title');
+ assert.equal(e.storage.data.syncStatus.state,'error');
+ assert.equal(e.storage.data.syncStatus.errorKey,'syncRemoteMissing');
+}
 
 {
  const deletionRemote=makeWebDAV(),deletionClock={value:5000};

@@ -449,6 +449,9 @@
   "syncDiagnostics": {
     "message": "Download sync diagnostics"
   },
+  "folderMarkerDuplicate": {
+    "message": "Detected {count} duplicate folder markers. Please check your bookmarks."
+  },
   "syncNowAction": {
     "message": "Sync now"
   },
