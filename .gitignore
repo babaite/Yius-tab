@@ -3,6 +3,9 @@ __pycache__/
 *.pyc
 .preview/
 dist/
+node_modules/
+.vitest-web-ext-cache/
+test-results/
 *.har
 .env
 .env.*

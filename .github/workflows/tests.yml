@@ -8,20 +8,31 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  quality:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check JavaScript syntax
-        run: find core newtab options sync tools -type f -name '*.js' -print0 | xargs -0 -n1 node --check
-      - name: Test folder identity
-        run: node tools/test-folder-identity.mjs
-      - name: Test icon states
-        run: node tools/test-icon-loader.mjs
-      - name: Test sync events
-        run: node tools/test-sync-events.mjs
-      - name: Test sync integration
-        run: node tools/test-sync-integration.mjs
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Type check
+        run: pnpm run typecheck
+      - name: Unit tests
+        run: pnpm run test:unit
+      - name: Verify packaging
+        run: pnpm run package
+      - name: Verify unpacked extension
+        run: test -f dist/extension/manifest.json
+      - name: Install Chromium
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          pnpm exec playwright install --with-deps chromium
+      - name: Extension E2E
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: xvfb-run -a pnpm run test:e2e
