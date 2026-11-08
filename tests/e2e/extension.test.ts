@@ -136,9 +136,12 @@ describe('Yius-tab extension',()=>{
   await expect.poll(()=>page.locator('.tile').count()).toBeGreaterThan(0);
   await page.locator('#grid').click({position:{x:4,y:4},modifiers:['Alt','Shift']});
   await expect.poll(()=>page.locator('#batch-bar').getAttribute('class')).toContain('is-visible');
-  await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('shake');
+  await expect.poll(()=>page.locator('.tile .bookmark-visual').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('shake');
+  await expect.poll(()=>page.locator('.tile .label').first().evaluate(element=>element.closest('.bookmark-visual')!==null)).toBe(true);
+  await page.locator('.delete-bookmark').first().hover();
+  await expect.poll(()=>page.locator('.delete-bookmark liquid-glass').first().count()).toBe(1);
   await page.emulateMedia({reducedMotion:'reduce'});
-  await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
+  await expect.poll(()=>page.locator('.tile .bookmark-visual').first().evaluate(element=>getComputedStyle(element).animationName)).toBe('none');
   await expect.poll(()=>page.locator('.tile .icon').first().evaluate(element=>getComputedStyle(element).boxShadow)).not.toBe('none');
   await page.emulateMedia({reducedMotion:'no-preference'});
   const folderId=await managedFolderId();

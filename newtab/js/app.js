@@ -18,9 +18,24 @@ import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fal
 import {createColorPicker} from './color-picker.js';
 import {computeGridWindow,gridIndexAtPoint,gridPosition} from './virtual-grid.js';
 import {deleteBookmarkBatches} from '../../core/bookmarks/deletion.js';
+import '../vendor/simple-liquid-glass.js';
 const $=id=>document.getElementById(id);
 const grid=$('grid'),dialog=$('settings');
 installEmptyStateHint($('status'),{translate:t});
+
+function createDeleteGlass(){
+ const glass=document.createElement('liquid-glass');glass.className='delete-bookmark-glass';glass.setAttribute('aria-hidden','true');
+ for(const [key,value]of Object.entries({renderer:'svg','effect-mode':'svg',reveal:'immediate',radius:'12',frost:'.62',blur:'10',saturation:'145',strength:'.12',dispersion:'7','lens-profile':'material','border-color':'rgba(255,255,255,.92)'}))glass.setAttribute(key,value);
+ return glass;
+}
+
+function installDeleteGlass(button){
+ if(button.querySelector('.delete-bookmark-glass'))return;
+ const glass=createDeleteGlass();button.prepend(glass);
+ if(glass.shadowRoot){const geometry=document.createElement('style');geometry.textContent='.lg-holder,.lg-glass,.lg-border,.lg-content{border-radius:50%!important;corner-shape:round}';glass.shadowRoot.append(geometry);}
+ const release=()=>{if(document.activeElement!==button)glass.remove();};
+ button.addEventListener('pointerleave',release,{once:true});button.addEventListener('blur',release,{once:true});
+}
 
 document.addEventListener('click',e=>{
  if(dialog.open||e.button!==0||e.ctrlKey||e.metaKey)return;
@@ -79,9 +94,12 @@ function toggleBatchSelection(b){
 }
 function createTile(){
  const tile=document.createElement('div');tile.className='tile';tile.tabIndex=0;tile.setAttribute('role','button');tile.draggable=false;
- const slot=document.createElement('span'),label=document.createElement('span');slot.className='icon-slot';label.className='label';
+ const visual=document.createElement('span'),slot=document.createElement('span'),label=document.createElement('span');visual.className='bookmark-visual';slot.className='icon-slot';label.className='label';
  const remove=document.createElement('button');remove.type='button';remove.className='delete-bookmark';remove.setAttribute('aria-label','');
- tile.append(slot,label,remove);
+ const mark=document.createElement('span');mark.className='delete-bookmark-mark';mark.setAttribute('aria-hidden','true');remove.append(mark);
+ visual.append(slot,label);tile.append(visual,remove);
+ remove.addEventListener('pointerenter',()=>installDeleteGlass(remove));
+ remove.addEventListener('focus',()=>installDeleteGlass(remove));
  remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=bookmarks.find(item=>item.id===tile.dataset.id);if(current)deleteBookmarks([current]);});
  tile.addEventListener('click',event=>{
   const current=bookmarks.find(item=>item.id===tile.dataset.id);if(!current)return;
@@ -117,7 +135,7 @@ async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(
  const key=JSON.stringify([b.title,p,selected?.url,selected?.background,content]),changed=slot.dataset.artwork!==content;slot.dataset.artwork=content;
  return presentIcon(slot,icon(b,p,record),key,{animate:animate&&changed});
 }
-function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
+function redrawIcon(b,animate=false){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other,prefs[other.id]||defaults(other),records.get(other.url),animate);}}
 async function render(){
  const version=++renderVersion,animateArtwork=initialGridRendered,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
  const keep=new Set(bookmarks.slice(metrics.startIndex,metrics.endIndex).map(b=>b.id));if(pointerDrag?.id)keep.add(pointerDrag.id);
@@ -338,7 +356,7 @@ $('reset').onclick=async()=>{
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
 };
-$('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b);closeSettings();}catch{setDialogStatus('saveFailed');}};
+$('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
 function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
 const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
