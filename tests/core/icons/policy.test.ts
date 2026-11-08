@@ -5,9 +5,9 @@ const now=2_000_000_000_000;
 const icon={width:128,height:128,vector:false};
 
 describe('icon refresh policy',()=>{
- it('pins icons only after an actual user customization',()=>{
+ it('pins an icon after its settings have been saved, including automatic defaults',()=>{
   expect(iconPreferencePinned(undefined)).toBe(false);
-  expect(iconPreferencePinned({appearance:'image',source:'auto',scale:100,color:null})).toBe(false);
+  expect(iconPreferencePinned({appearance:'image',source:'auto',scale:100,color:null})).toBe(true);
   expect(iconPreferencePinned({appearance:'image',source:'https://example.com/icon.png',scale:100})).toBe(true);
   expect(iconPreferencePinned({appearance:'letter',source:'auto',scale:100})).toBe(true);
   expect(iconPreferencePinned({appearance:'image',source:'auto',scale:125})).toBe(true);

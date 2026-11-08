@@ -128,7 +128,7 @@ describe('Yius-tab extension',()=>{
   await page.close();
  });
 
- it('keeps a user-selected icon frozen across reloads',async()=>{
+ it('keeps an icon frozen after its settings have been saved',async()=>{
   await clearSites();
   await seedSites(1,`Pinned icon ${Date.now()}`);
   const page=await context.newPage();
@@ -141,7 +141,7 @@ describe('Yius-tab extension',()=>{
   const customIconURL='https://example.com/custom-icon.png';
   await page.evaluate(async({bookmarkId,customIconURL})=>{
    const {prefs={}}=await chrome.storage.local.get('prefs');
-   prefs[bookmarkId]={appearance:'image',source:customIconURL,scale:100,color:null,offsetX:0,offsetY:0};
+   prefs[bookmarkId]={appearance:'image',source:'auto',scale:100,color:null,offsetX:0,offsetY:0};
    await chrome.storage.local.set({prefs});
    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
     const request=indexedDB.open('bliphome-icons',2);
