@@ -11,9 +11,11 @@
 ## 功能
 
 - 自适应书签网格、自动深浅主题、共享 UI 组件与动效。
+- 网格使用窗口化渲染，仅保留视口和预加载范围内的图标节点；500 条书签下 DOM 仍保持在视口量级。
 - 优先从网站获取图标并在本地缓存；可选第三方来源、Apple App Store 匹配或本地图片。
 - 图标请求使用 2.5 秒独立超时与 hit / miss / unknown 三态缓存：断网时立即显示字母占位，恢复网络后自动重新尝试，不会把暂时失败缓存成永久缺失。
 - Option / Alt 点击网站图标调整外观；Option / Alt 点击空白区域打开扩展设置。首次安装的空白页面会显示对应设备的按键与鼠标图标指引。
+- Option / Alt + Shift 点击网格空白处进入批量整理模式；点击图标选择，点击左上角圆点或按 Option / Alt 点击图标直接删除。
 - 完整配置导入、导出与可选 WebDAV 自动同步，包含书签、图标与外观设置。
 - 设置页显示同步状态、上次成功时间、冲突数量和手动同步入口，并提供连接测试与往返延迟。
 - 中文、英语、日语、韩语界面，扩展元数据另含繁体中文。
@@ -59,7 +61,7 @@ pnpm run package
 pnpm run test:e2e
 ```
 
-单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/config/`、`core/net/` 和 `core/sync/` 的纯逻辑。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证新标签页渲染、设置持久化和批量删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/config/`、`core/net/`、`core/sync/` 和窗口化布局计算。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证 500 条书签的虚拟 DOM、设置持久化和 100 条真实批量删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 来源与致谢
 

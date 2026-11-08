@@ -452,6 +452,15 @@
   "folderMarkerDuplicate": {
     "message": "중복 폴더 마커가 {count}개 발견되었습니다. 북마크를 확인하세요."
   },
+  "deleteSelected": {
+    "message": "선택 항목 삭제 ({count})"
+  },
+  "deleteBookmark": {
+    "message": "“{title}” 삭제"
+  },
+  "deleteRollback": {
+    "message": "{count}개 항목을 삭제하지 못해 그리드로 복원했습니다."
+  },
   "syncNowAction": {
     "message": "지금 동기화"
   },

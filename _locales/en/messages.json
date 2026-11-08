@@ -452,6 +452,15 @@
   "folderMarkerDuplicate": {
     "message": "Detected {count} duplicate folder markers. Please check your bookmarks."
   },
+  "deleteSelected": {
+    "message": "Delete selected ({count})"
+  },
+  "deleteBookmark": {
+    "message": "Delete “{title}”"
+  },
+  "deleteRollback": {
+    "message": "{count} items could not be deleted and were restored to the grid."
+  },
   "syncNowAction": {
     "message": "Sync now"
   },

@@ -452,6 +452,15 @@
   "folderMarkerDuplicate": {
     "message": "{count} 個の重複マーカーを検出しました。ブックマークを確認してください。"
   },
+  "deleteSelected": {
+    "message": "選択を削除（{count}）"
+  },
+  "deleteBookmark": {
+    "message": "「{title}」を削除"
+  },
+  "deleteRollback": {
+    "message": "{count} 件を削除できなかったため、グリッドに戻しました。"
+  },
   "syncNowAction": {
     "message": "今すぐ同期"
   },
