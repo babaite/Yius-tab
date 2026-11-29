@@ -4,7 +4,7 @@
 
 Source: https://github.com/folletto/Bliphome
 
-Yiu’s tab was developed from Bliphome, including its bookmark-driven new-tab foundation. The original `goo.*` modules are not part of the current runtime; the project remains a derivative and acknowledges its origin.
+Yiyu's tab was developed from Bliphome, including its bookmark-driven new-tab foundation. The original `goo.*` modules are not part of the current runtime; the project remains a derivative and acknowledges its origin.
 
 The upstream README states:
 
@@ -12,7 +12,7 @@ The upstream README states:
 >
 > Licensed under BSD Opensource License (free for personal and commercial use)
 
-The upstream snapshot does not include a standalone LICENSE file or identify a specific BSD variant. This notice preserves the upstream statement without assigning it a different license. The repository’s root BSD-2-Clause license covers Yiu’s tab’s own contributions, subject to applicable upstream rights.
+The upstream snapshot does not include a standalone LICENSE file or identify a specific BSD variant. This notice preserves the upstream statement without assigning it a different license. The repository’s root BSD-2-Clause license covers Yiyu's tab’s own contributions, subject to applicable upstream rights.
 
 ## simple-liquid-glass 5.6.0
 

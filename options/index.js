@@ -9,7 +9,7 @@ import {DEFAULT_ICON_TEMPLATE,iconURL} from '../newtab/js/settings.js';
 import {makeBackup,prepareBackup,applyBackup,MAX_BACKUP} from './backup.js';
 const $=id=>document.getElementById(id);let pending=null,settings={},savedJSON='',writeQueue=Promise.resolve();const timers={},errorTimers=new Map();
 const syncNoticeUI=createSyncNotices({api:chrome});
-applyTranslations();document.title='Yiu‘s tab · '+t('extensionSettings');
+applyTranslations();document.title="Yiyu's tab · "+t('extensionSettings');
 function status(key,error=false,params={}){$('status').textContent=t(key,params);$('status').dataset.error=String(error);}
 function clearError(id){const input=$(id);input.removeAttribute('aria-invalid');const hint=$(id+'-error');if(hint){hint.classList.remove('is-visible');clearTimeout(errorTimers.get(id));errorTimers.set(id,setTimeout(()=>{if(!hint.classList.contains('is-visible'))hint.textContent='';},140));}}
 function fieldError(id,key,force=false){const input=$(id),hint=$(id+'-error'),fresh=input.getAttribute('aria-invalid')!=='true'||hint.textContent!==t(key);input.setAttribute('aria-invalid','true');clearTimeout(errorTimers.get(id));hint.textContent=t(key);hint.classList.add('is-visible');status('fixFields',true);if(fresh||force)shakeField(input);return false;}
@@ -40,7 +40,7 @@ function fillSettings(){
  $('cloud-url').value=cloud.url==='https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json'?'https://dav.jianguoyun.com/dav/':cloud.url||'';$('cloud-user').value=cloud.username||'';$('cloud-password').value=cloud.password||'';$('remember-secret').checked=!!cloud.remember;$('sync-enabled').checked=!!cloud.enabled;clearError('icon-template');clearError('cloud-url');
 }
 function review(b){pending=b;$('import-summary').textContent=t('importSummary',{count:b.sites.length,images:b.records.length});$('import-review').hidden=false;$('import-review').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'center'});status('readyToImport');}
-$('export').onclick=()=>busy($('export'),async()=>{if(!await flush())return false;const {text}=await makeBackup(),blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Yius-tab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('exported');});
+$('export').onclick=()=>busy($('export'),async()=>{if(!await flush())return false;const {text}=await makeBackup(),blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Yiyu-tab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('exported');});
 $('import').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=()=>busy($('import'),async()=>{const file=$('backup-file').files[0];if(!file)return;if(file.size>MAX_BACKUP)throw new Error('backupTooLarge');review(await prepareBackup(await file.text()));$('backup-file').value='';});
 $('cancel-import').onclick=()=>{pending=null;$('import-review').hidden=true;status('importCancelled');};
@@ -73,7 +73,7 @@ $('sync-diagnostics').onclick=()=>busy($('sync-diagnostics'),async()=>{
  const saved=await chrome.storage.local.get(['syncState','syncStatus','syncMetrics','settings','iconDiagnostics']);
  const state=saved.syncState||{},cloud=saved.settings?.cloud||{};
  const report={version:chrome.runtime.getManifest().version_name||chrome.runtime.getManifest().version,time:new Date().toISOString(),enabled:!!cloud.enabled,status:saved.syncStatus||null,metrics:saved.syncMetrics||null,queue:{dirty:!!state.dirty,failures:state.failures||0,pendingChanges:state.pendingChanges?.length||0,lastError:state.lastError||null,lastErrorCode:state.lastErrorCode||null,lastErrorStage:state.lastErrorStage||null,lastErrorAt:state.lastErrorAt||null,lastRemoteEtag:state.last_remote_etag||null,remoteCursor:state.remoteCursor||0,cursorPrefixHash:state.cursor_prefix_hash||null,lastAppliedChangeHash:state.last_applied_change_hash||null,resetDiagnostics:state.lastResetDiagnostics||null,lastTruncationRecovery:state.lastTruncationRecovery||null,pendingAssets:state.pendingAssets||null,gcError:state.lastGcError||null,entities:Object.keys(state.entities||{}).length,conflicts:state.conflicts?.length||0,deleteGuard:state.deleteGuard||null,remoteImages:state.assets?.length||0},iconDiagnostics:Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[]};
- const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Yius-tab-sync-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
+ const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Yiyu-tab-sync-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 });
 
 installScrollbars();

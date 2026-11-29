@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Yiu‘s tab"
+    "message": "Yiyu's tab"
   },
   "extensionDescription": {
     "message": "반응형 북마크 그리드, 선명한 아이콘, 드래그 정렬, 자동 라이트·다크 테마를 제공하는 깔끔한 새 탭입니다."
@@ -114,7 +114,7 @@
     "message": "Chrome 북마크에 “New tab” 폴더를 만들고 사이트를 추가하세요."
   },
   "emptyFolder": {
-    "message": "북마크 관리자에서 기타 북마크 → Yiu’s tab에 사이트를 추가하세요. 폴더를 이동하거나 이름을 바꿔도 됩니다. ID 북마크는 유지하세요."
+    "message": "북마크 관리자에서 기타 북마크 → Yiyu's tab에 사이트를 추가하세요. 폴더를 이동하거나 이름을 바꿔도 됩니다. ID 북마크는 유지하세요."
   },
   "bookmarksFailed": {
     "message": "북마크를 읽지 못했습니다. 새 탭을 다시 여세요."

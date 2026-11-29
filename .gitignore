@@ -1,4 +1,6 @@
 .DS_Store
+.idea/
+.vscode/
 __pycache__/
 *.pyc
 .preview/
@@ -6,9 +8,17 @@ dist/
 node_modules/
 .vitest-web-ext-cache/
 test-results/
+coverage/
+*.log
 *.har
 .env
 .env.*
 *.pem
 *.key
 *-diagnostics*.json
+
+# Local release outputs and development history stay outside Git.
+/archive/**
+!/archive/README.md
+/artifacts/**
+!/artifacts/README.md
