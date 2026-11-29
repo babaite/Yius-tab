@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Yiyu's tab"
+    "message": "Yiu's tab"
   },
   "extensionDescription": {
     "message": "A clean new tab with a responsive bookmark grid, crisp icons, drag sorting, and automatic light and dark themes."
@@ -114,7 +114,7 @@
     "message": "Create a “New tab” folder in Chrome bookmarks and add websites to it."
   },
   "emptyFolder": {
-    "message": "In the browser bookmark manager, add websites to Other bookmarks → Yiyu's tab. You can move or rename the folder; keep its ID bookmark."
+    "message": "In the browser bookmark manager, add websites to Other bookmarks → Yiu's tab. You can move or rename the folder; keep its ID bookmark."
   },
   "bookmarksFailed": {
     "message": "Could not read bookmarks. Open a new tab and try again."

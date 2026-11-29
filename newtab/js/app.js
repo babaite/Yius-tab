@@ -269,7 +269,7 @@ async function deleteBookmark(item){
 }
 const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPruneMisses});
 missCache.prune().catch(()=>{});
-function recordIconDiagnostic(entry){iconDiagnostics=appendIconDiagnostic(iconDiagnostics,entry);console.warn('Yiyu-tab icon diagnostic',entry);chrome.storage.local.set({iconDiagnostics}).catch(()=>{});}
+function recordIconDiagnostic(entry){iconDiagnostics=appendIconDiagnostic(iconDiagnostics,entry);console.warn('Yius-tab icon diagnostic',entry);chrome.storage.local.set({iconDiagnostics}).catch(()=>{});}
 const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:b=>redrawIcon(b,!pinnedIcon(b)),onDiagnostic:recordIconDiagnostic,missCache});
 const {getRecord}=acquisitionService;
 const iconEditor=createIconEditor({records,store,localIcon});
