@@ -18,6 +18,7 @@ const parseIcons=vi.fn(()=>({base:pageURL,links:[],manifests:[{rel:['manifest'],
 describe('icon discovery',()=>{
  it('adds official and manifest candidates before third-party fallback',async()=>{
   const result=await discover(pageURL,{requestIcon:requestIcon as any,downloadIcon:downloadIcon as any,parseIcons:parseIcons as any});
+  expect(result.items[0]).toMatchObject({vector:true});
   expect(result.items.some(item=>item.url.includes('gstatic.com'))).toBe(true);
   expect(result.items.some(item=>item.url.includes('manifest-128.png'))).toBe(true);
   expect(result.newMisses.some(item=>item.kind==='html')).toBe(false);
@@ -32,5 +33,10 @@ describe('icon discovery',()=>{
 
  it('normalizes and de-duplicates manifest icons',()=>{
   expect(manifestIcons({icons:[{src:'a.png',sizes:'32x32'},{src:'a.png',sizes:'64x64'}]},pageURL)).toEqual([{href:'a.png',base:pageURL,sizes:'32x32',type:'icon'}]);
+ });
+
+ it('accepts a synchronous miss predicate without calling .catch on a boolean',async()=>{
+  const result=await discover(pageURL,{requestIcon:requestIcon as any,downloadIcon:downloadIcon as any,parseIcons:parseIcons as any,isMiss:()=>false});
+  expect(result.items.length).toBeGreaterThan(0);
  });
 });

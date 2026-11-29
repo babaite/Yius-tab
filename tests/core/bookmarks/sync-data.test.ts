@@ -46,6 +46,7 @@ describe('sync preference and blob materialization',()=>{
   const capture=createBookmarkSnapshot({api:{storage:{local:localStore},bookmarks},readRecords:async()=>[],itemRef:async()=>null});
   const result=await capture.capture({idMap:{'bookmark-site':siteId},iconIds:{},entityIds:{},base:undefined},{...emptyData(),sites:{}});
   expect(result.data.sites[siteId].preference.customized).toBe(false);
+  expect(result.data.sites[siteId].preference.appearance).toBe('letter');
  });
 
  it('marks an explicitly customized site and preserves default preference cleanup',async()=>{
@@ -61,6 +62,7 @@ describe('sync preference and blob materialization',()=>{
   const capture=createBookmarkSnapshot({api:{storage:{local:localStore},bookmarks},readRecords:async()=>[],itemRef:async()=>null});
   const result=await capture.capture({idMap:{'bookmark-site':siteId},iconIds:{},entityIds:{},base:undefined},{...emptyData(),sites:{}});
   expect(result.data.sites[siteId].preference.customized).toBe(false);
+  expect(result.data.sites[siteId].preference.appearance).toBe('letter');
  });
 
  it('marks a remote record as cache-missing when no local Blob record exists',async()=>{

@@ -12,7 +12,7 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 
 - Responsive bookmark grid, automatic light/dark themes, shared UI components, and motion effects.
 - Windowed grid rendering keeps icon nodes limited to the viewport plus overscan; 500 bookmarks remain at viewport-scale DOM cost.
-- Prefer website artwork with local caching; optionally use third-party sources, Apple App Store matches, or local images.
+- Unconfigured websites show a colored initial and make no icon request. Artwork is fetched only after selecting Website icon or Best quality, with vector and actual resolution used for ranking. Third-party sources, Apple App Store matches, and local images remain optional.
 - Icon requests use independent 2.5 second timeouts and `hit` / `miss` / `unknown` outcomes. Offline loads immediately show a letter placeholder and are retried after connectivity returns instead of being persisted as permanently missing.
 - Cached icons render immediately on new tabs and reloads without replaying their entry animation; an unknown secondary source no longer causes the whole icon record to be fetched repeatedly.
 - An icon is pinned permanently as soon as any settings are saved for it, even if it still uses automatic selection and the default scale. Only bookmarks with no saved settings entry continue to choose the best automatic candidate and animate when it changes.
@@ -49,7 +49,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.05.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.05B.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 

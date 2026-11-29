@@ -25,7 +25,8 @@ function preference(p={}){
   const color=typeof p.color==='string'&&p.color.length<128&&CSS.supports('color',p.color)?p.color:null;
   const source=['auto','upload','third-party','app-store'].includes(p.source)||validURL(p.source)?p.source:'auto';
   const bounded=(x,min,max,fallback)=>Number.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;
-  return {appearance:p.appearance==='letter'?'letter':'image',color,customColor:!!p.customColor,scale:bounded(p.scale,45,125,100),source,offsetX:bounded(p.offsetX,-200,200,0),offsetY:bounded(p.offsetY,-200,200,0),customized:p.customized===true||source!=='auto'||p.appearance==='letter'||Boolean(color)||Number(p.scale??100)!==100||Boolean(p.offsetX)||Boolean(p.offsetY)};
+  const customized=p.customized===true||source!=='auto'||Boolean(color)||Number(p.scale??100)!==100||Boolean(p.offsetX)||Boolean(p.offsetY);
+  return {appearance:customized&&p.appearance==='image'?'image':'letter',color,customColor:!!p.customColor,scale:bounded(p.scale,45,125,100),source,offsetX:bounded(p.offsetX,-200,200,0),offsetY:bounded(p.offsetY,-200,200,0),customized};
 }
 export async function makeBackup(){
   const local=await chrome.storage.local.get(['prefs','order','settings','managedFolderId']),folder=await ensureManagedFolder(),sites=(folder?.children||[]).filter(b=>validURL(b.url)&&!isFolderMarker(b));

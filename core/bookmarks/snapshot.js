@@ -5,8 +5,8 @@ import {DEFAULT_ICON_TEMPLATE,iconURL} from '../config/settings.js';
 import {newULID,isULID} from '../sync/change-log.js';
 export function createBookmarkSnapshot({api,readRecords,itemRef}){
  function preference(value={}){
-  const nonDefault=value.appearance==='letter'||Boolean(value.color)||Number(value.scale??100)!==100||(value.source??'auto')!=='auto'||Boolean(value.offsetX)||Boolean(value.offsetY),customized=value.customized===true||nonDefault;
-  return {appearance:value.appearance==='letter'?'letter':'image',color:value.color||null,customColor:!!value.customColor,scale:value.scale??100,source:value.source||'auto',offsetX:value.offsetX||0,offsetY:value.offsetY||0,customized};
+  const nonDefault=Boolean(value.color)||Number(value.scale??100)!==100||(value.source??'auto')!=='auto'||Boolean(value.offsetX)||Boolean(value.offsetY),customized=value.customized===true||nonDefault;
+  return {appearance:customized&&value.appearance==='image'?'image':'letter',color:value.color||null,customColor:!!value.customColor,scale:value.scale??100,source:value.source||'auto',offsetX:value.offsetX||0,offsetY:value.offsetY||0,customized};
  }
  async function capture(meta,remote){
   const saved=await api.storage.local.get(['prefs','order','settings','managedFolderId']),folder=await ensureManagedFolder(api),sites=(folder?.children||[]).filter(b=>webURL(b.url)&&!isFolderMarker(b));

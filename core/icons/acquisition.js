@@ -16,7 +16,7 @@ export function createIconAcquisition({records,cached,store,discover,download,ap
     try{await store(b.url,next);}catch(error){error.stage||='storage';onDiagnostic(createIconDiagnostic({stage:'storage',state:'unknown',source:b.url,error,now:now()}));throw error;}
     record=next;records.set(b.url,record);onRecord(b);
    };
-   const knownMiss=(kind,url)=>force?false:Boolean(missCache?.isMiss(b.url,{kind,url}));
+   const knownMiss=async(kind,url)=>force?false:Boolean(await Promise.resolve(missCache?.isMiss(b.url,{kind,url})).catch(()=>false));
    const rememberMisses=async sources=>{if(missCache&&sources.length)await missCache.rememberMany(b.url,sources).catch(()=>{});};
 
    if(source==='app-store'){
