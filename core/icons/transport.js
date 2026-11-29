@@ -6,7 +6,7 @@ export const ICON_STATE=Object.freeze({HIT:'hit',MISS:'miss',UNKNOWN:'unknown'})
 
 export function webURL(value,base){
  if(typeof value!=='string'||!value.trim())return null;
- try{const url=new URL(value,base);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}
+ try{const url=new URL(value,base);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}
 }
 
 export function iconResultError(result){
@@ -16,14 +16,18 @@ export function iconResultError(result){
  return error;
 }
 
-export async function request(url,{signal,timeout=ICON_TIMEOUT_MS,fetcher=(...args)=>fetch(...args)}={}){
+/**
+ * @param {string} url
+ * @param {{signal?:AbortSignal,timeout?:number,fetcher?:Function,accept?:string,referrer?:string,headers?:Record<string,string>}} [options]
+ */
+export async function request(url,{signal,timeout=ICON_TIMEOUT_MS,fetcher=(...args)=>fetch(...args),accept='*/*',referrer,headers={}}={}){
  const controller=new AbortController();
  const abort=()=>controller.abort(signal?.reason);
  if(signal?.aborted)abort();else signal?.addEventListener('abort',abort,{once:true});
  const timer=setTimeout(()=>controller.abort(new DOMException('Icon request timed out','TimeoutError')),timeout);
  try{
   let response;
-  try{response=await fetcher(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:controller.signal});}
+  try{response=await fetcher(url,{credentials:'omit',referrerPolicy:'no-referrer',...(referrer?{referrer}:{}),headers:{Accept:accept,...headers},signal:controller.signal});}
   catch(error){return {state:ICON_STATE.UNKNOWN,url,error};}
   if(response.status===404)return {state:ICON_STATE.MISS,status:404,url:response.url||url};
   if(response.status===429||response.status>=500||!response.ok)return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url};
@@ -43,7 +47,8 @@ export async function request(url,{signal,timeout=ICON_TIMEOUT_MS,fetcher=(...ar
    return {state:ICON_STATE.UNKNOWN,status:response.status,url:response.url||url,error};
   }
   if(total===0)return {state:ICON_STATE.MISS,status:response.status,url:response.url||url};
-  return {state:ICON_STATE.HIT,status:response.status,url:response.url||url,blob:new Blob(chunks,{type:response.headers.get('content-type')||''})};
+  const contentType=response.headers.get('content-type')||'';
+  return {state:ICON_STATE.HIT,status:response.status,url:response.url||url,contentType,blob:new Blob(chunks,{type:contentType})};
  }finally{
   clearTimeout(timer);
   signal?.removeEventListener('abort',abort);

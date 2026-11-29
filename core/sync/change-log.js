@@ -1,5 +1,5 @@
 import {failure} from '../errors.js';
-import {emptyData,equal,merge,stable,validateData} from '../../sync/model.js';
+import {emptyData,equal,merge,stable,validateData,validateIconRecordValue,validateOrderPayload,validateSettingsPayload,validateSiteValue} from '../../sync/model.js';
 
 const ULID_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ULID_RE=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -36,6 +36,10 @@ export async function hashText(value){
 export async function hashPayload(payload){return hashText(stable(payload));}
 export async function hashChange(change){return hashText(stable(change));}
 export async function hashEntity(operation,payload){return hashText(stable({operation,payload}));}
+export async function cursorProof(log,count=log?.changes?.length||0){
+ const safe=Math.max(0,Math.min(log?.changes?.length||0,Math.floor(Number(count)||0))),changes=(log?.changes||[]).slice(0,safe);
+ return {prefix_hash:await hashText('cursor-v1\0'+String(log?.log_id||'')+'\0'+JSON.stringify(changes)),last_change_hash:safe?await hashChange(changes[safe-1]):ZERO_HASH};
+}
 
 export function createChange({entity_id,operation,prev_hash=ZERO_HASH,payload,device_id,created_at=Date.now()}){
  const change={entity_id,operation,prev_hash,payload,device_id,created_at};
@@ -48,6 +52,14 @@ export function validateChangeRecord(change){
  const safe=(value,depth=0)=>{if(depth>32)throw failure('syncInvalidData','change-depth');if(value&&typeof value==='object'){if(Array.isArray(value)){if(value.length>10000)throw failure('syncInvalidData','change-array');for(const item of value)safe(item,depth+1);return;}for(const key of Object.keys(value)){if(['__proto__','constructor','prototype'].includes(key))throw failure('syncInvalidData','change-key');safe(value[key],depth+1);}}};
  safe(change.payload);
  if(change.operation==='delete'&&(!Number.isFinite(change.payload.deleted_at)||change.payload.deleted_at<0))throw failure('syncInvalidData','delete-timestamp');
+ if(change.operation==='upsert'){
+  const payload=change.payload;
+  if(payload.kind==='site')validateSiteValue(payload.site);
+  else if(payload.kind==='icon')validateIconRecordValue(payload.url,payload.record);
+  else if(payload.kind==='settings')validateSettingsPayload(payload);
+  else if(payload.kind==='order')validateOrderPayload(payload);
+  else throw failure('syncInvalidData','change-kind');
+ }
  return change;
 }
 

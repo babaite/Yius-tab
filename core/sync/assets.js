@@ -10,27 +10,44 @@ async function imageMime(blob){
 export function createAssetService({api,request,bytes,cache,now,blobs,recentUploads}){
  let touched=0;
  async function itemRef(item){
-  if(!item?.blob)return null;if(now()-touched>10000){await api.storage.local.get('settings');touched=now();}let blob=item.blob;const mime=await imageMime(blob);if(blob.type!==mime)blob=new Blob([blob],{type:mime});if(blob.size<1||blob.size>12*1024*1024)throw failure('syncTooLarge');
+  if(!item?.blob)return typeof item?.glyph==='string'&&item.glyph?{glyph:item.glyph.slice(0,8),background:item.background||'transparent',foreground:item.foreground||'#ffffff',...(item.url?{url:item.url,type:item.type||'glyph'}:{})}:null;if(now()-touched>10000){await api.storage.local.get('settings');touched=now();}let blob=item.blob;const mime=await imageMime(blob);if(blob.type!==mime)blob=new Blob([blob],{type:mime});if(blob.size<1||blob.size>12*1024*1024)throw failure('syncTooLarge');
   const asset=await hashBlob(blob);blobs.set(asset,blob);await cache.put(asset,blob);
   return {asset,bytes:blob.size,mime,width:item.width,height:item.height,background:item.background||'transparent',vector:!!item.vector||mime==='image/svg+xml',...(item.url?{url:item.url,type:item.type||'icon',...(item.appName?{appName:item.appName}:{})}:{})};
  }
  async function acquireAssets(config,data,known,meta){
   const hashes=[...references(data)],descriptors=new Map(Object.values(data.records).flatMap(r=>[...r.items,r.upload,r.thirdParty,r.appStore]).filter(Boolean).map(item=>[item.asset,item]));
   await parallel(hashes,async hash=>{
-   if(!blobs.has(hash)){const cached=await cache.get(hash);if(cached&&await hashBlob(cached)===hash)blobs.set(hash,cached);}
-   if(blobs.has(hash))return;
-   const descriptor=descriptors.get(hash),response=await request(config,'GET',assetURL(config,hash),{limit:12*1024*1024});if(!response.ok)throw failure('syncAsset',response.status);
-   const buffer=await bytes(response,12*1024*1024),blob=new Blob([buffer],{type:descriptor.mime});if(blob.size!==descriptor.bytes||await hashBlob(blob)!==hash)throw failure('syncInvalidData');blobs.set(hash,blob);await cache.put(hash,blob);
+   try{
+    if(!blobs.has(hash)){const cached=await cache.get(hash);if(cached&&await hashBlob(cached)===hash)blobs.set(hash,cached);}
+    if(blobs.has(hash))return;
+    const descriptor=descriptors.get(hash),response=await request(config,'GET',assetURL(config,hash),{limit:12*1024*1024});if(!response.ok)throw failure('syncAsset',response.status);
+    const buffer=await bytes(response,12*1024*1024),blob=new Blob([buffer],{type:descriptor.mime});if(blob.size!==descriptor.bytes||await hashBlob(blob)!==hash)throw failure('syncInvalidData');blobs.set(hash,blob);await cache.put(hash,blob);
+   }catch(error){error.stage||='asset-download';throw error;}
   });
   for(const [hash,time]of recentUploads)if(now()-time>=60000)recentUploads.delete(hash);
   const pending=hashes.filter(hash=>!known.has(hash)&&!recentUploads.has(hash));
   await parallel(pending,async hash=>{
-   const response=await request(config,'PUT',assetURL(config,hash),{body:blobs.get(hash),headers:{'If-None-Match':'*'},limit:12*1024*1024});
-   if(response.status===412){const existing=await request(config,'GET',assetURL(config,hash),{limit:12*1024*1024});if(!existing.ok||await hashBlob(new Blob([await bytes(existing,12*1024*1024)]))!==hash)throw failure('syncInvalidData');}
-   else if(!response.ok)throw failure('syncHTTP',response.status);
-   recentUploads.set(hash,now());
-   meta.assets=[...new Set([...(meta.assets||[]),hash])];meta.garbage={...meta.garbage,[hash]:meta.garbage?.[hash]||now()};
+   try{
+    const response=await request(config,'PUT',assetURL(config,hash),{body:blobs.get(hash),headers:{'If-None-Match':'*'},limit:12*1024*1024});
+    if(response.status===412){const existing=await request(config,'GET',assetURL(config,hash),{limit:12*1024*1024});if(!existing.ok||await hashBlob(new Blob([await bytes(existing,12*1024*1024)]))!==hash)throw failure('syncInvalidData');}
+    else if(!response.ok)throw failure('syncHTTP',response.status);
+    recentUploads.set(hash,now());
+    meta.assets=[...new Set([...(meta.assets||[]),hash])];meta.garbage={...meta.garbage,[hash]:meta.garbage?.[hash]||now()};
+   }catch(error){error.stage||='asset-upload';throw error;}
   });
  }
- return {itemRef,acquireAssets};
+ async function collectGarbage(config,meta,referenced,{retention=30*86400000}={}){
+  const deleted=[];
+  for(const [hash,created]of Object.entries(meta.garbage||{})){
+   if(referenced.has(hash)||now()-created<retention)continue;
+   const response=await request(config,'DELETE',assetURL(config,hash));
+   if(![200,204,404].includes(response.status))throw failure('syncAsset','garbage-'+response.status);
+   deleted.push(hash);
+  }
+  if(deleted.length){
+   const set=new Set(deleted);meta.garbage=Object.fromEntries(Object.entries(meta.garbage||{}).filter(([hash])=>!set.has(hash)));meta.assets=(meta.assets||[]).filter(hash=>!set.has(hash));
+  }
+  return deleted;
+ }
+ return {itemRef,acquireAssets,collectGarbage};
 }

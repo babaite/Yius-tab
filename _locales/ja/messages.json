@@ -410,6 +410,9 @@
   "syncFailed": {
     "message": "同期は未完了です。端末の変更は保持されています。"
   },
+  "syncIncompleteApply": {
+    "message": "ローカル変更の適用が完了していません。復旧ジャーナルを保存し、自動的に再試行します。"
+  },
   "syncLastTime": {
     "message": "最終同期：{time}"
   },

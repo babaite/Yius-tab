@@ -410,6 +410,9 @@
   "syncFailed": {
     "message": "同步暂时未完成，本机修改已保留。"
   },
+  "syncIncompleteApply": {
+    "message": "本地应用未完成，已保存恢复日志，将自动重试。"
+  },
   "syncLastTime": {
     "message": "最近同步：{time}"
   },

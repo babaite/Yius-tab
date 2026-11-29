@@ -410,6 +410,9 @@
   "syncFailed": {
     "message": "Sync is incomplete. Local changes are preserved."
   },
+  "syncIncompleteApply": {
+    "message": "Local changes were not fully applied. A recovery journal was saved for automatic retry."
+  },
   "syncLastTime": {
     "message": "Last synced: {time}"
   },
