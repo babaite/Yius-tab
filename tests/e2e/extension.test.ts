@@ -59,8 +59,14 @@ describe('Yius-tab extension',()=>{
   await clearSites();
   await seedSites(500,'Virtual bookmarks');
   const page=await context.newPage();
+  const iconRequests:string[]=[];
+  page.on('request',request=>{if(request.url().startsWith('https://example.com/'))iconRequests.push(request.url());});
   await page.goto(extensionURL('newtab/index.html'));
   await expect.poll(()=>page.locator('.tile').count()).toBeGreaterThan(0);
+  expect(await page.locator('.tile .icon .letter').first().textContent()).toBeTruthy();
+  expect(await page.locator('.tile .icon img').count()).toBe(0);
+  await page.waitForTimeout(300);
+  expect(iconRequests).toEqual([]);
   const initial=await page.locator('.tile').count();
   const initialNodes=await page.locator('#grid *').count();
   expect(initial).toBeLessThan(100);

@@ -1,5 +1,7 @@
 import {describe,expect,it,vi} from 'vitest';
 import {createIconAcquisition} from '../../../core/icons/acquisition.js';
+import {discover} from '../../../core/icons/website.js';
+import {ICON_STATE} from '../../../core/icons/transport.js';
 
 describe('icon acquisition persistence',()=>{
  it('does not publish an in-memory record when storage fails',async()=>{
@@ -32,5 +34,32 @@ describe('icon acquisition persistence',()=>{
   expect(first.siteRetryAfter).toBe(16000);
   await service.getRecord(bookmark,false,'auto');
   expect(discover).toHaveBeenCalledOnce();
+ });
+
+ it('runs the real website discovery with asynchronous miss lookups',async()=>{
+  const page='https://example.com/',pageURL='https://example.com/page',iconURL='https://example.com/icon.png';
+  const requestIcon=vi.fn(async(url:string)=>url===pageURL
+   ?{state:ICON_STATE.HIT,status:200,url,contentType:'text/html',blob:new Blob(['<!doctype html><html><head></head></html>'],{type:'text/html'})}
+   :{state:ICON_STATE.MISS,status:404,url,blob:new Blob([])});
+  const downloadIcon=vi.fn(async(url:string)=>{
+   if(url===iconURL)return {url,width:128,height:128,vector:true,blob:new Blob(['<svg/>'],{type:'image/svg+xml'})};
+   const error:any=new Error('not found');error.iconState=ICON_STATE.MISS;throw error;
+  });
+  const service=createIconAcquisition({
+   records:new Map(),
+   cached:async()=>null,
+   store:async()=>{},
+   discover:(url:string,options:any)=>discover(url,{...options,requestIcon:requestIcon as any,downloadIcon:downloadIcon as any,parseIcons:()=>({base:page,links:[{rel:['icon'],href:iconURL,sizes:'128x128'}],manifests:[]})}),
+   download:vi.fn(),
+   appStoreMatches:vi.fn(),
+   thirdPartyURL:async()=>null,
+   uiError:(key:any)=>Object.assign(new Error(key),{uiKey:key}),
+   getSource:()=>'auto',
+   onRecord:vi.fn(),
+   missCache:{isMiss:async()=>false,rememberMany:async()=>{}},
+   now:()=>100
+  });
+  const result=await service.getRecord({id:'1',title:'Example',url:pageURL},false,'auto');
+  expect(result.items?.some(item=>item.url===iconURL)).toBe(true);
  });
 });
