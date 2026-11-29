@@ -51,6 +51,7 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
     if(Number(response.headers.get('content-length'))>limit)throw failure('syncTooLarge');
     if(!transientStatus(response.status)){consecutiveFailures=0;return response;}
     lastError=failure('syncHTTP',response.status);
+    try{if(response.body)await response.body.cancel();}catch{}
    }else{
     if(error?.message==='syncAuth'||error?.message==='syncTooLarge'||error?.message==='syncLocalChanged')throw error;
     lastError=error?.message?error:failure(!isOnline()?'syncOffline':'syncNetworkFailure');

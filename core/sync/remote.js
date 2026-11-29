@@ -49,9 +49,7 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   if(response.status===412)throw failure('syncRace');
   if(!response.ok)throw failure('syncHTTP',response.status);
   let next=response.headers.get('etag');
-  if(!strong(next))next=await readTag(config);
-  if(!strong(next))throw failure('syncUnsupported','write-etag');
-  return next;
+ return strong(next)?next:null;
  }
 
  async function writeConflict(config,conflict,device_id){

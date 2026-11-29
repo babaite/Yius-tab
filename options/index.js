@@ -69,12 +69,10 @@ document.addEventListener('pointerdown',event=>{if(!event.target.closest('input,
 renderSyncStatus((await chrome.storage.local.get('syncStatus')).syncStatus);
 chrome.storage.onChanged?.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)renderSyncStatus(changes.syncStatus.newValue);if(changes.folderHealth)renderFolderHealth(changes.folderHealth.newValue);if(changes.settings){settings=changes.settings.newValue||{};savedJSON=JSON.stringify(settings);if(!document.activeElement?.matches('input'))fillSettings();}});
 
-setInterval(()=>{if(document.visibilityState==='visible'&&globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-sync-check',{foreground:true}).catch(()=>{});},10000);
-
 $('sync-diagnostics').onclick=()=>busy($('sync-diagnostics'),async()=>{
- const saved=await chrome.storage.local.get(['syncState','syncStatus','syncMetrics','settings']);
+ const saved=await chrome.storage.local.get(['syncState','syncStatus','syncMetrics','settings','iconDiagnostics']);
  const state=saved.syncState||{},cloud=saved.settings?.cloud||{};
- const report={version:chrome.runtime.getManifest().version,time:new Date().toISOString(),enabled:!!cloud.enabled,status:saved.syncStatus||null,metrics:saved.syncMetrics||null,queue:{dirty:!!state.dirty,failures:state.failures||0,pendingChanges:state.pendingChanges?.length||0,lastRemoteEtag:state.last_remote_etag||null,remoteCursor:state.remoteCursor||0,entities:Object.keys(state.entities||{}).length,conflicts:state.conflicts?.length||0,deleteGuard:state.deleteGuard||null,remoteImages:state.assets?.length||0}};
+ const report={version:chrome.runtime.getManifest().version_name||chrome.runtime.getManifest().version,time:new Date().toISOString(),enabled:!!cloud.enabled,status:saved.syncStatus||null,metrics:saved.syncMetrics||null,queue:{dirty:!!state.dirty,failures:state.failures||0,pendingChanges:state.pendingChanges?.length||0,lastError:state.lastError||null,lastErrorCode:state.lastErrorCode||null,lastErrorStage:state.lastErrorStage||null,lastErrorAt:state.lastErrorAt||null,lastRemoteEtag:state.last_remote_etag||null,remoteCursor:state.remoteCursor||0,cursorPrefixHash:state.cursor_prefix_hash||null,lastAppliedChangeHash:state.last_applied_change_hash||null,pendingAssets:state.pendingAssets||null,gcError:state.lastGcError||null,entities:Object.keys(state.entities||{}).length,conflicts:state.conflicts?.length||0,deleteGuard:state.deleteGuard||null,remoteImages:state.assets?.length||0},iconDiagnostics:Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[]};
  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Yius-tab-sync-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 });
 

@@ -153,7 +153,7 @@ describe('Yius-tab extension',()=>{
   const customIconURL='https://example.com/prepared.svg';
   const stored=await page.evaluate(async({bookmarkId,customIconURL})=>{
    const {prefs={}}=await chrome.storage.local.get('prefs');
-   prefs[bookmarkId]={appearance:'image',source:customIconURL,scale:100,color:null,offsetX:0,offsetY:0};
+   prefs[bookmarkId]={appearance:'image',source:customIconURL,scale:100,color:null,offsetX:0,offsetY:0,customized:true};
    await chrome.storage.local.set({prefs});
    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
     const request=indexedDB.open('bliphome-icons',2);
@@ -210,7 +210,7 @@ describe('Yius-tab extension',()=>{
   const customIconURL='https://example.com/custom-icon.png';
   await page.evaluate(async({bookmarkId,customIconURL})=>{
    const {prefs={}}=await chrome.storage.local.get('prefs');
-   prefs[bookmarkId]={appearance:'image',source:'auto',scale:100,color:null,offsetX:0,offsetY:0};
+   prefs[bookmarkId]={appearance:'image',source:'auto',scale:100,color:null,offsetX:0,offsetY:0,customized:true};
    await chrome.storage.local.set({prefs});
    const db=await new Promise<IDBDatabase>((resolve,reject)=>{
     const request=indexedDB.open('bliphome-icons',2);

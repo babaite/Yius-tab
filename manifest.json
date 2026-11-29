@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
   "short_name": "__MSG_extensionName__",
-  "version": "1.0.4",
-  "version_name": "1.04D",
+  "version": "1.0.5",
+  "version_name": "1.05",
   "description": "__MSG_extensionDescription__",
   "author": "babaite",
   "icons": {

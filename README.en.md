@@ -49,7 +49,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.04D.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.05.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
@@ -63,7 +63,7 @@ pnpm run package
 pnpm run test:e2e
 ```
 
-Vitest unit tests cover pure logic in `core/bookmarks/`, `core/config/`, `core/net/`, `core/sync/`, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and 100 real batch deletions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
+Vitest unit tests cover pure logic in `core/bookmarks/`, `core/icons/`, `core/config/`, `core/net/`, `core/sync/`, storage failures, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and 100 real batch deletions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
 
 ## Origin and acknowledgements
 
