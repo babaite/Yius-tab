@@ -1,5 +1,12 @@
 # Contributing
 
+## Repository layout
+
+- Keep application source and tooling at the repository root so package scripts run from one predictable location.
+- Keep current documentation in `docs/`; keep local-only release files in `artifacts/releases/`.
+- Keep old source snapshots, review reports, and third-party references in `archive/`. These directories are intentionally excluded from Git.
+- Do not rename compatibility identifiers such as `yius-tab` storage keys, sync formats, marker URLs, or existing bookmark folders unless a migration is included and tested.
+
 ## Architecture boundaries
 
 - Keep pure business rules in `core/` and `sync/`; inject browser and network dependencies.

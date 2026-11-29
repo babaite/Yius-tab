@@ -1,12 +1,12 @@
 [中文](README.md) | [English](README.en.md)
 
-# Yiu’s tab
+# Yiyu's tab
 
 A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolution icons, drag sorting, appearance controls, and optional WebDAV sync.
 
-![Yiu’s tab new-tab page with real artwork and the top gradient blur while scrolling](docs/screenshots/newtab-light.png)
+![Yiyu's tab new-tab page with real artwork and the top gradient blur while scrolling](docs/screenshots/newtab-light.png)
 
-![Yiu’s tab dark mode with the top gradient blur while scrolling](docs/screenshots/newtab-dark.png)
+![Yiyu's tab dark mode with the top gradient blur while scrolling](docs/screenshots/newtab-dark.png)
 
 ## Features
 
@@ -29,7 +29,7 @@ Requires Chrome 139 or later (Manifest V3).
 1. Download and extract the source or extension package.
 2. Open `chrome://extensions` and enable Developer mode.
 3. Choose **Load unpacked** and select the directory containing `manifest.json`.
-4. Open a new tab and add websites to the “Other bookmarks → Yiu's tab” folder in the bookmark manager.
+4. Open a new tab and add websites to the “Other bookmarks → Yiyu's tab” folder in the bookmark manager.
 
 The folder can be moved or renamed, but keep the ID bookmark used for identification. To update a loaded extension, overwrite the files in the same directory and click the extension's reload button. Loading a different directory can produce a new extension ID.
 
@@ -43,13 +43,29 @@ Sync uses stable entity IDs, an append-only change log, and conditional ETag wri
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) and [UI_SPEC.md](UI_SPEC.md).
 
+## Repository layout
+
+The repository root is the complete `Yiyu's tab` source tree and can run builds and tests directly.
+
+| Path | Purpose | Git |
+|---|---|---|
+| `core/`, `newtab/`, `options/`, `sync/`, `ui/` | Extension runtime source | Tracked |
+| `tests/`, `tools/` | Automated tests, packaging, and maintenance tools | Tracked |
+| `docs/` | Current screenshots and documentation assets | Tracked |
+| `dist/` | Local build output | Ignored |
+| `artifacts/releases/` | Historical ZIPs, CRXs, and checksums | Local only |
+| `archive/history/` | Source snapshots, review reports, and UI records | Local only |
+| `archive/reference/` | Third-party reference snapshots | Local only |
+
+Large binary releases, review material, and third-party snapshots under `archive/` and `artifacts/` remain available locally but are excluded from Git. The `yius-tab` identifiers used by sync formats, storage keys, and bookmark markers remain unchanged for compatibility with existing data and cloud configurations.
+
 Build the extension package:
 
 ```sh
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.06A.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yiyu-tab-1.06A.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
@@ -67,7 +83,7 @@ Vitest unit tests cover pure logic in `core/bookmarks/`, `core/icons/`, `core/co
 
 ## Origin and acknowledgements
 
-**Based on [Bliphome](https://github.com/folletto/Bliphome) by Erin Casali.** Yiu’s tab retains its bookmark-driven new-tab foundation, while substantially rewriting and extending the interface, icon pipeline, settings, and synchronization architecture. This is an independent derivative, not an official Bliphome release.
+**Based on [Bliphome](https://github.com/folletto/Bliphome) by Erin Casali.** Yiyu's tab retains its bookmark-driven new-tab foundation, while substantially rewriting and extending the interface, icon pipeline, settings, and synchronization architecture. This is an independent derivative, not an official Bliphome release.
 
 Notifications use the locally bundled [simple-liquid-glass](https://github.com/lucaperullo/simple-liquid-glass) component. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party sources and licenses.
 

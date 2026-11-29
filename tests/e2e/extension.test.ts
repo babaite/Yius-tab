@@ -61,7 +61,7 @@ async function sampleFrameCadence(page:Page,frames=45){
  }),frames);
 }
 
-describe('Yius-tab extension',()=>{
+describe('Yiyu-tab extension',()=>{
  beforeAll(async()=>{
   worker=await browser.getServiceWorker();
   extensionId=worker.url().match(/chrome-extension:\/\/([^/]+)/)?.[1]||'';
@@ -189,7 +189,7 @@ describe('Yius-tab extension',()=>{
   await expect.poll(()=>page.locator('#source-menu').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
   await page.locator('#source-menu [data-source="app-store"]').click();
   await expect.poll(()=>page.locator('#source-submenu .source-empty').textContent()).toContain('App Store');
-  expect(warnings.filter(message=>message.includes('Yius-tab icon candidate discovery failed'))).toEqual([]);
+  expect(warnings.filter(message=>message.includes('Yiyu-tab icon candidate discovery failed'))).toEqual([]);
   await page.keyboard.press('Escape');
   expect(errors).toEqual([]);
   await page.close();
@@ -599,7 +599,7 @@ describe('Yius-tab extension',()=>{
   const dragMode=await dragCadencePromise;
   const visualCadence=await visualCadencePromise;
   await page.mouse.up();
-  console.info('Yius-tab frame cadence',JSON.stringify({idle,deleteMode,dragMode,visualCadence}));
+  console.info('Yiyu-tab frame cadence',JSON.stringify({idle,deleteMode,dragMode,visualCadence}));
   expect(idle.average).toBeLessThan(40);
   expect(deleteMode.average).toBeLessThan(40);
   expect(dragMode.average).toBeLessThan(20);
@@ -640,7 +640,7 @@ describe('Yius-tab extension',()=>{
    return [name,{count:times.length,spanMs:times.length?(times[times.length-1]-times[0])/1000:0,medianMs:deltas.length?deltas[Math.floor(deltas.length/2)]/1000:0,p95Ms:deltas.length?deltas[Math.floor(deltas.length*.95)]/1000:0,maxMs:deltas.length?deltas[deltas.length-1]/1000:0}];
   }));
   const related=Object.entries(events.reduce<Record<string,number>>((result,event)=>{if(/frame|draw|composite|raster|present|swap/i.test(event.name))result[event.name]=(result[event.name]||0)+1;return result;},{})).sort((a,b)=>b[1]-a[1]).slice(0,20);
-  console.info('Yius-tab compositor drag trace',JSON.stringify({counts,frameStats,related}));
+  console.info('Yiyu-tab compositor drag trace',JSON.stringify({counts,frameStats,related}));
   expect(frameStats.BeginFrame.count).toBeGreaterThan(100);
   expect(frameStats.BeginFrame.medianMs).toBeLessThan(10);
   expect(frameStats.DrawFrame.count).toBeGreaterThan(100);

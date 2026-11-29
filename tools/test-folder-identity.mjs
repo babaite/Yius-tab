@@ -70,7 +70,7 @@ function childFolders(tree){return find('2',tree).children;}
 {
  const mock=makeAPI(roots());
  const folder=await ensureManagedFolder(mock.api);
- assert.equal(folder.title,"Yiu's tab");
+ assert.equal(folder.title,"Yiyu's tab");
  assert.equal(childFolders(mock.tree).length,1);
  assert.equal(markers(mock.tree).length,1);
  assert.equal(markers(mock.tree)[0].node.url,FOLDER_MARKER_URL);
@@ -105,7 +105,7 @@ function childFolders(tree){return find('2',tree).children;}
 }
 
 {
- const tree=roots(),oldFolder={id:'legacy-folder',parentId:'2',title:"Yiu's tab",children:[{id:'old-marker',parentId:'legacy-folder',title:'Old identity',url:legacyURL,dateAdded:1}]};
+ const tree=roots(),oldFolder={id:'legacy-folder',parentId:'2',title:"Yiyu's tab",children:[{id:'old-marker',parentId:'legacy-folder',title:'Old identity',url:legacyURL,dateAdded:1}]};
  find('2',tree).children.push(oldFolder);
  const mock=makeAPI(tree,{managedFolderIdentity:'legacy-installation-id'},'extension-old');
  const first=await ensureManagedFolder(mock.api);
