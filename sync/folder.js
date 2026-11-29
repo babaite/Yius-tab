@@ -40,8 +40,8 @@ async function ensure(api){
  const duplicateMarkerCount=folder===analysis.folder?analysis.duplicateMarkerCount:0;
  const wrongDepth=folder===analysis.folder?analysis.wrongDepth:Boolean(analysis.selectedLegacy&&!analysis.selectedLegacy.parents.includes(analysis.otherRoot?.id));
  const folderHealth={duplicateMarkerCount,wrongDepth:Boolean(wrongDepth),markerCount:duplicateMarkerCount+1};
- if(duplicateMarkerCount)console.warn('Yiyu-tab: duplicate folder markers detected; inspect the bookmarks showing "__YIUS_TAB_MARKER__".');
- if(folderHealth.wrongDepth)console.info('Yiyu-tab: the managed folder is outside Other bookmarks; preserving the user-selected location.');
+ if(duplicateMarkerCount)console.warn('Yius-tab: duplicate folder markers detected; inspect the bookmarks showing "__YIUS_TAB_MARKER__".');
+ if(folderHealth.wrongDepth)console.info('Yius-tab: the managed folder is outside Other bookmarks; preserving the user-selected location.');
  await api.storage.local.set({managedFolderId:folder.id,managedFolderInitialized:true,folderHealth,managedFolderLost:created&&saved.managedFolderInitialized?true:false});
  if(saved.managedFolderIdentity!==undefined)await api.storage.local.remove?.('managedFolderIdentity');
  if(saved.managedFolderNameVersion!==undefined)await api.storage.local.remove?.('managedFolderNameVersion');

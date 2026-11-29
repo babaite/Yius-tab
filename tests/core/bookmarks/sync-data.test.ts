@@ -24,7 +24,7 @@ function storage(values:Record<string,unknown>={}){
 function bookmarkAPI(){
  const site:any={id:'bookmark-site',parentId:'folder',title:'Example',url:siteURL};
  const marker:any={id:'marker',parentId:'folder',title:'__YIUS_TAB_MARKER__',url:markerURL};
- const folder:any={id:'folder',title:"Yiyu's tab",parentId:'other',children:[marker,site]};
+ const folder:any={id:'folder',title:"Yiu's tab",parentId:'other',children:[marker,site]};
  const tree:any[]=[{id:'0',children:[{id:'other',folderType:'other',children:[folder]}]}];
  return {
   site,folder,tree,

@@ -1,12 +1,12 @@
 [中文](README.md) | [English](README.en.md)
 
-# Yiyu's tab
+# Yiu's tab
 
 简洁的 Chrome 新标签页扩展。通过浏览器书签管理网站，支持高清图标、拖动排序、外观调整与 WebDAV 同步。
 
-![Yiyu's tab 新标签页：真实图标、向下滚动时的顶部渐变模糊](docs/screenshots/newtab-light.png)
+![Yiu's tab 新标签页：真实图标、向下滚动时的顶部渐变模糊](docs/screenshots/newtab-light.png)
 
-![Yiyu's tab 深色模式：向下滚动时的顶部渐变模糊](docs/screenshots/newtab-dark.png)
+![Yiu's tab 深色模式：向下滚动时的顶部渐变模糊](docs/screenshots/newtab-dark.png)
 
 ## 功能
 
@@ -29,7 +29,7 @@
 1. 下载并解压源码或扩展安装包。
 2. 打开 `chrome://extensions`，开启开发者模式。
 3. 点击“加载已解压的扩展程序”，选择包含 `manifest.json` 的目录。
-4. 打开新标签页，在书签管理器的“其他书签 → Yiyu's tab”文件夹中添加网站。
+4. 打开新标签页，在书签管理器的“其他书签 → Yiu's tab”文件夹中添加网站。
 
 文件夹可以移动或改名，请保留其中用于识别的 ID 书签。更新已加载的扩展时，覆盖原目录中的文件并点击扩展的重新加载按钮，避免因更换加载目录产生新的扩展 ID。
 
@@ -45,7 +45,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 
 ## 仓库结构
 
-仓库根目录就是 `Yiyu's tab` 项目源码，可直接执行构建和测试命令。
+仓库根目录就是 `Yiu's tab` 项目源码，可直接执行构建和测试命令。
 
 | 路径 | 用途 | Git |
 |---|---|---|
@@ -65,7 +65,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yiyu-tab-1.06A.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+构建结果位于 `dist/Yius-tab-1.06A.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
 
 ## 测试
 

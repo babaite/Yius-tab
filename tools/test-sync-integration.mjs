@@ -30,9 +30,9 @@ function makeStorage(initial={}){
 
 function makeBrowser(name){
  let next=10;
- const marker={id:`${name}-marker`,title:"Yiyu's tab · ID "+identity,url:markerURL};
+ const marker={id:`${name}-marker`,title:"Yiu's tab · ID "+identity,url:markerURL};
  const site={id:`${name}-site`,title:'Base title',url:'https://example.com/'};
- const folder={id:`${name}-folder`,title:"Yiyu's tab",children:[marker,site]};
+ const folder={id:`${name}-folder`,title:"Yiu's tab",children:[marker,site]};
  const tree=[{id:'0',children:[{id:'1',title:'Bookmarks bar',children:[]},{id:'2',title:'Other bookmarks',children:[folder]}]}];
  const event=()=>({addListener(){}});
  const find=(id,nodes=tree)=>{for(const node of nodes){if(node.id===id)return node;const found=node.children&&find(id,node.children);if(found)return found;}return null;};

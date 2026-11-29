@@ -6,7 +6,7 @@ import shutil
 root = Path(__file__).resolve().parents[1]
 manifest = json.loads((root / 'manifest.json').read_text())
 label = manifest.get('version_name') or manifest['version']
-out = root / 'dist' / ('Yiyu-tab-' + label + '.zip')
+out = root / 'dist' / ('Yius-tab-' + label + '.zip')
 out.parent.mkdir(exist_ok=True)
 stage = out.parent / 'extension'
 if stage.exists():

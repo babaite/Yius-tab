@@ -1,6 +1,6 @@
 {
   "extensionName": {
-    "message": "Yiyu's tab"
+    "message": "Yiu's tab"
   },
   "extensionDescription": {
     "message": "简洁的新标签页：自适应书签网格、高清图标、拖动排序，自动跟随深浅色主题。"
@@ -114,7 +114,7 @@
     "message": "请在 Chrome 书签中创建「New tab」文件夹，并把网站收藏到其中。"
   },
   "emptyFolder": {
-    "message": "在浏览器书签管理器中，将网站添加到「其他书签 → Yiyu's tab」文件夹，即可显示在这里。文件夹可以移动或改名，请保留其中的 ID 识别书签。"
+    "message": "在浏览器书签管理器中，将网站添加到「其他书签 → Yiu's tab」文件夹，即可显示在这里。文件夹可以移动或改名，请保留其中的 ID 识别书签。"
   },
   "bookmarksFailed": {
     "message": "读取书签失败，请重新打开新标签页。"
