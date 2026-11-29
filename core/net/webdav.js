@@ -37,13 +37,14 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
  async function request(config,method,url=config.url,{body,headers={},limit=LIMIT,allowDisabled=false}={}){
   {const latest=(await api.storage.local.get('settings')).settings?.cloud;if(!latest||configKey(latest)!==configKey(config)||(!latest.enabled&&!allowDisabled))throw failure('syncLocalChanged');}
   const auth={...headers};if(body instanceof Blob)auth['Content-Type']=body.type||'application/octet-stream';else if(body!==undefined&&!auth['Content-Type'])auth['Content-Type']='application/json';
+  if(!auth['Cache-Control'])auth['Cache-Control']='no-cache';
   if(config.username||config.password){let raw='';for(const b of new TextEncoder().encode((config.username||'')+':'+(config.password||'')))raw+=String.fromCharCode(b);auth.Authorization='Basic '+btoa(raw);}
   let lastError;
   for(let attempt=0;attempt<=maxRetries;attempt++){
    onRequest();const requestStarted=performance.now();
    let response=null,error=null;
    try{
-    response=await fetcher(url,{method,body,headers:auth,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(requestTimeout)});
+    response=await fetcher(url,{method,body,headers:auth,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(requestTimeout)});
     onResponse({method,kind:url===config.url?'configuration':/[a-f0-9]{64}$/.test(url)?'image':'maintenance',status:response.status,durationMs:Math.round(performance.now()-requestStarted),attempt});
    }catch(caught){error=caught;}
    if(response){
@@ -76,11 +77,14 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   let tag=response.headers.get('etag');
   if(response.ok&&strong(tag))return tag;
   if(![200,204,405,501].includes(response.status))throw failure('syncHTTP',response.status);
+  return rangeTag(config,url,options);
+ }
+ async function rangeTag(config,url,options={}){
   const {headers={},...requestOptions}=options;
-  response=await request(config,'GET',url,{...requestOptions,headers:{...headers,Range:'bytes=0-0'}});
+  const response=await request(config,'GET',url,{...requestOptions,headers:{...headers,Range:'bytes=0-0'}});
   if(response.status===404)return null;
   if(!response.ok)throw failure('syncHTTP',response.status);
-  tag=response.headers.get('etag');
+  const tag=response.headers.get('etag');
   try{if(response.body)await response.body.cancel();}catch{}
   if(strong(tag))return tag;
   throw failure('syncUnsupported','read-etag');
@@ -98,10 +102,21 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   }else if(![200,405,501].includes(properties.status))throw failure('syncHTTP',properties.status);
   return fallbackTag(config,url,options);
  }
+ async function headTag(config,url=config.url,options={}){
+  if(new URL(url).hostname==='dav.jianguoyun.com')return rangeTag(config,url,options);
+  const response=await request(config,'HEAD',url,options);
+  if(response.status===404)return null;
+  const tag=response.headers.get('etag');
+  if(response.ok&&strong(tag))return tag;
+  if(![200,204,405,501].includes(response.status))throw failure('syncHTTP',response.status);
+  return readTag(config,url,options);
+ }
  async function probe(config,meta,key){
   const keyHash=await hashBlob(new Blob([key]));if(meta.probed===keyHash)return;
-  if(new URL(config.url).hostname==='dav.jianguoyun.com'&&new URL(config.url).pathname.startsWith('/dav/YiusTab/')){const parent=await request(config,'MKCOL',new URL('/dav/YiusTab/',config.url).href);if(![201,204,405].includes(parent.status))throw failure('syncFolder',parent.status);}
+  const knownProvider=new URL(config.url).hostname==='dav.jianguoyun.com'&&new URL(config.url).pathname.startsWith('/dav/YiusTab/');
+  if(knownProvider){const parent=await request(config,'MKCOL',new URL('/dav/YiusTab/',config.url).href);if(![201,204,405].includes(parent.status))throw failure('syncFolder',parent.status);}
   const directory=await request(config,'MKCOL',assetRoot(config).href);if(![201,204,301,405,501].includes(directory.status))throw failure('syncFolder',directory.status);
+  if(knownProvider){meta.probed=keyHash;return;}
   const url=assetURL(config,'.probe-'+crypto.randomUUID()),body=JSON.stringify({probe:1});let tag;
   try{
    const created=await request(config,'PUT',url,{body,headers:{'If-None-Match':'*'}});if(![200,201,204].includes(created.status))throw failure('syncHTTP',created.status);
@@ -111,5 +126,5 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
    meta.probed=keyHash;
   }finally{try{await request(config,'DELETE',url);}catch{}}
  }
- return {request,bytes,versionTag,probe,readTag,fallbackTag,consecutiveFailures:()=>consecutiveFailures};
+ return {request,bytes,versionTag,probe,readTag,headTag,fallbackTag,rangeTag,consecutiveFailures:()=>consecutiveFailures};
 }

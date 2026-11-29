@@ -101,6 +101,9 @@
   "iconActionHint": {
     "message": "；Option 或 Alt 点击设置图标"
   },
+  "batchModeHint": {
+    "message": "批量模式：Option 或 Alt 点击图标删除单个网站；按 Escape 退出。"
+  },
   "openFailed": {
     "message": "无法打开此地址，请在书签管理器中检查网址。"
   },
@@ -455,17 +458,29 @@
   "folderMarkerDuplicate": {
     "message": "检测到 {count} 个重复标记，请检查书签。"
   },
-  "deleteSelected": {
-    "message": "删除选中项（{count}）"
-  },
   "deleteBookmark": {
     "message": "删除「{title}」"
   },
-  "deleteRollback": {
-    "message": "{count} 项删除失败，已恢复到网格。"
+  "deleteFailed": {
+    "message": "删除失败，已恢复到网格。"
   },
   "syncNowAction": {
     "message": "立即同步"
+  },
+  "syncResetLogId": {
+    "message": "原因：远端日志 ID 已变化。"
+  },
+  "syncResetEmptyLog": {
+    "message": "原因：远端变更记录变为空。"
+  },
+  "syncResetCursorOverrun": {
+    "message": "原因：本地游标超出远端记录长度。"
+  },
+  "syncResetPrefixMismatch": {
+    "message": "原因：远端历史前缀与本地基线不再一致。"
+  },
+  "syncResetLastChangeMismatch": {
+    "message": "原因：远端游标末条记录与本地基线不再一致。"
   },
   "syncTestConnection": {
     "message": "测试连接"

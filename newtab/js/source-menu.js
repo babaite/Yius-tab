@@ -22,9 +22,10 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
   const edge=12,gap=8,r=trigger.getBoundingClientRect();menu.style.width=Math.min(220,innerWidth-edge*2)+'px';menu.style.maxHeight=Math.max(150,innerHeight-edge*2)+'px';
   const height=menu.offsetHeight,x=Math.max(edge,Math.min(innerWidth-edge-menu.offsetWidth,r.right-menu.offsetWidth)),y=r.bottom+gap+height<=innerHeight-edge?r.bottom+gap:Math.max(edge,r.top-gap-height);
   menu.style.left=x+'px';menu.style.top=y+'px';
-  if(branch&&!child.hidden){child.style.width=Math.min(228,innerWidth-edge*2)+'px';child.style.maxHeight=Math.max(120,Math.min(340,innerHeight-edge*2))+'px';const parent=menu.getBoundingClientRect(),row=rootButtons.get(branch).getBoundingClientRect(),width=child.offsetWidth;
+  const activeButton=branch?rootButtons.get(branch):null;
+  if(activeButton&&!child.hidden){child.style.width=Math.min(228,innerWidth-edge*2)+'px';child.style.maxHeight=Math.max(120,Math.min(340,innerHeight-edge*2))+'px';const parent=menu.getBoundingClientRect(),row=activeButton.getBoundingClientRect(),width=child.offsetWidth;
    const right=innerWidth-edge-parent.right>=width+gap,left=parent.left-edge>=width+gap,stacked=!right&&!left;
-   child.dataset.placement=right?'right':left?'left':'stacked';rootButtons.get(branch).dataset.placement=child.dataset.placement;menu.classList.toggle('submenu-overlays',stacked);child.querySelector('.source-back')?.classList.toggle('is-needed',stacked);
+   child.dataset.placement=right?'right':left?'left':'stacked';activeButton.dataset.placement=child.dataset.placement;menu.classList.toggle('submenu-overlays',stacked);child.querySelector('.source-back')?.classList.toggle('is-needed',stacked);
    child.style.left=(right?parent.right+gap:left?parent.left-width-gap:Math.min(parent.left,innerWidth-edge-width))+'px';child.style.top=Math.max(edge,Math.min(innerHeight-edge-child.offsetHeight,stacked?parent.top:row.top-6))+'px';
   }
  }
@@ -49,10 +50,12 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
   if(!items.length){message(t(kind==='app-store'?'noAppStoreIcon':kind==='third-party'?'noThirdPartyIcon':'noWebsiteIcon'));return;}
   position();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)child.animate([{height:previousHeight+'px',top:previousTop+'px'},{height:child.offsetHeight+'px',top:child.getBoundingClientRect().top+'px'}],{duration:160,easing:'cubic-bezier(.2,.75,.2,1)'});if(savedFocus)child.querySelector(`[data-candidate="${savedFocus}"]`)?.focus({preventScroll:true});
  }
- async function browse(kind,focus=false){if(!opened)open();const token=++request;branch=kind;for(const [key,button]of rootButtons){button.classList.toggle('is-browsing',key===kind);button.classList.toggle('is-loading',key===kind);if(branches.has(key))button.setAttribute('aria-expanded',String(key===kind));}rootButtons.get(kind).setAttribute('aria-busy','true');reveal(child);message(t('loadingIcon'),true);
+ async function browse(kind,focus=false){if(!opened)open();const token=++request,branchButton=rootButtons.get(kind);if(!branchButton)return;branch=kind;for(const [key,button]of rootButtons){button.classList.toggle('is-browsing',key===kind);button.classList.toggle('is-loading',key===kind);if(branches.has(key))button.setAttribute('aria-expanded',String(key===kind));}branchButton.setAttribute('aria-busy','true');reveal(child);message(t('loadingIcon'),true);
   try{const items=await loadCandidates(kind);if(token!==request||!opened)return;renderItems(items,kind);if(focus)focusMenuItem(child.querySelector('.source-candidate'));}
-  catch(error){console.warn('Yius-tab icon candidate discovery failed',error);if(token===request&&opened)message(error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));}
-  finally{if(token===request){rootButtons.get(kind).classList.remove('is-loading');rootButtons.get(kind).removeAttribute('aria-busy');}}
+  catch(error){
+   if(token===request&&opened)message(error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));
+  }
+  finally{if(token===request){branchButton.classList.remove('is-loading');branchButton.removeAttribute('aria-busy');}}
  }
  child.onkeydown=e=>{const buttons=[...child.querySelectorAll('.source-candidate')];if(navigate(e,buttons))return;if(['ArrowLeft','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();hideChild(true);}else if(e.key==='Tab')close();};
  function open(){beforeOpen();opened=true;sync();reveal(menu);position();trigger.setAttribute('aria-expanded','true');focusMenuItem(rootButtons.get(category()));}

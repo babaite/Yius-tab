@@ -1,5 +1,6 @@
 import {failure} from '../errors.js';
 import {emptyData,equal,merge,stable,validateData,validateIconRecordValue,validateOrderPayload,validateSettingsPayload,validateSiteValue} from '../../sync/model.js';
+import {parallel} from '../tasks/parallel.js';
 
 const ULID_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ULID_RE=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -39,6 +40,30 @@ export async function hashEntity(operation,payload){return hashText(stable({oper
 export async function cursorProof(log,count=log?.changes?.length||0){
  const safe=Math.max(0,Math.min(log?.changes?.length||0,Math.floor(Number(count)||0))),changes=(log?.changes||[]).slice(0,safe);
  return {prefix_hash:await hashText('cursor-v1\0'+String(log?.log_id||'')+'\0'+JSON.stringify(changes)),last_change_hash:safe?await hashChange(changes[safe-1]):ZERO_HASH};
+}
+
+export async function remoteLogResetDiagnostic(log,meta={}){
+ const remoteChangeCount=Array.isArray(log?.changes)?log.changes.length:0,localCursor=Math.max(0,Math.floor(Number(meta.remoteCursor)||0));
+ const diagnostic=(reason,extra={})=>({
+  reason,
+  localLogId:meta.logId||null,
+  observedLogId:log?.log_id||null,
+  localCursor,
+  observedChangeCount:remoteChangeCount,
+  cursorPrefixHashPresent:Boolean(meta.cursor_prefix_hash),
+  lastAppliedChangeHashPresent:Boolean(meta.last_applied_change_hash),
+  prefixMatched:null,
+  lastChangeMatched:null,
+  ...extra
+ });
+ if(meta.logId&&log?.log_id!==meta.logId&&remoteChangeCount)return diagnostic('reset-log-id');
+ if(meta.logId&&!remoteChangeCount)return diagnostic('reset-empty-log');
+ if(localCursor>remoteChangeCount)return diagnostic('reset-cursor-overrun');
+ if(!localCursor)return null;
+ const proof=await cursorProof(log,localCursor);
+ if(meta.cursor_prefix_hash&&meta.cursor_prefix_hash!==proof.prefix_hash)return diagnostic('reset-prefix-mismatch',{prefixMatched:false});
+ if(meta.last_applied_change_hash&&meta.last_applied_change_hash!==proof.last_change_hash)return diagnostic('reset-last-change-mismatch',{prefixMatched:meta.cursor_prefix_hash?true:null,lastChangeMatched:false});
+ return null;
 }
 
 export function createChange({entity_id,operation,prev_hash=ZERO_HASH,payload,device_id,created_at=Date.now()}){
@@ -107,22 +132,23 @@ export async function snapshotToEntities(data,meta={},now=Date.now()){
  const iconIds={...(meta.iconIds||{})},entityIds={...(meta.entityIds||{})};
  entityIds.settings=isULID(entityIds.settings)?entityIds.settings:newULID(now);
  entityIds.order=isULID(entityIds.order)?entityIds.order:newULID(now+1);
- const entities={};
+ const entities={},tasks=[];
  for(const [entityId,site]of Object.entries(data.sites)){
   if(!isULID(entityId))throw failure('syncInvalidData','site-ulid');
   const payload={kind:'site',site};
-  entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};
+  tasks.push({entityId,payload});
  }
  for(const [url,record]of Object.entries(data.records)){
   let entityId=iconIds[url];
   if(!isULID(entityId)){entityId=newULID(now+2);iconIds[url]=entityId;}
   const payload={kind:'icon',url,record};
-  entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};
+  tasks.push({entityId,payload});
  }
  const settingsPayload={kind:'settings',iconTemplate:data.iconTemplate};
- entities[entityIds.settings]={entity_id:entityIds.settings,operation:'upsert',payload:settingsPayload,hash:await hashEntity('upsert',settingsPayload)};
+ tasks.push({entityId:entityIds.settings,payload:settingsPayload});
  const orderPayload={kind:'order',order:[...data.order]};
- entities[entityIds.order]={entity_id:entityIds.order,operation:'upsert',payload:orderPayload,hash:await hashEntity('upsert',orderPayload)};
+ tasks.push({entityId:entityIds.order,payload:orderPayload});
+ await parallel(tasks,async({entityId,payload})=>{entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};},8);
  return {entities,iconIds,entityIds};
 }
 
@@ -163,15 +189,16 @@ export async function reconcileChanges({log,baseEntities={},localChanges=[],remo
  const outgoing=[],conflicts=[];
  for(const local of localChanges){
   const remote=byEntity.get(local.entity_id)||[];
-  const head=remoteEntities[local.entity_id]?.hash||ZERO_HASH;
+  const remoteEntity=remoteEntities[local.entity_id],head=remoteEntity?.hash||ZERO_HASH;
   if(!remote.length||local.prev_hash===head){outgoing.push(local);continue;}
+  if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'&&equal(local.payload,remoteEntity.payload))continue;
+  if(local.operation==='delete'&&remoteEntity?.operation==='delete')continue;
   if(resolution==='remote')continue;
   if(resolution==='local'){
    outgoing.push(createChange({entity_id:local.entity_id,operation:local.operation,prev_hash:head,payload:local.payload,device_id:local.device_id,created_at:Date.now()}));
    continue;
   }
   if(local.prev_hash===remote[0].prev_hash){
-   const remoteEntity=remoteEntities[local.entity_id];
    if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'){
     const merged=merge(baseEntities[local.entity_id]?.payload||{},local.payload,remoteEntity.payload);
     if(!merged.conflicts.length){
@@ -197,20 +224,4 @@ export async function deleteApprovalId(changes){
  const byEntity=new Map(changes.filter(change=>change.operation==='delete').map(change=>[change.entity_id,change.payload.deleted_at]));
  const deletes=[...byEntity].sort((a,b)=>a[0].localeCompare(b[0]));
  return hashPayload(deletes);
-}
-
-export async function logFromSnapshot(data,{device_id,now=Date.now()}={}){
- const emptyMeta={iconIds:{},entityIds:{}};
- const ids=new Map(Object.keys(data.sites).map((id,index)=>[id,isULID(id)?id:newULID(now+index)]));
- const normalized={...data,sites:Object.fromEntries(Object.entries(data.sites).map(([id,site])=>[ids.get(id),site])),order:data.order.map(id=>ids.get(id)).filter(Boolean)};
- const converted=await snapshotToEntities(normalized,emptyMeta,now);
- const changes=Object.values(converted.entities).map((entity,index)=>createChange({entity_id:entity.entity_id,operation:'upsert',prev_hash:ZERO_HASH,payload:entity.payload,device_id,created_at:now+index}));
- return {
-  format:CHANGE_LOG_FORMAT,
-  schema:CHANGE_LOG_SCHEMA,
-  log_id:newULID(now),
-  created_at:now,
-  documents:{settings:converted.entityIds.settings,order:converted.entityIds.order},
-  changes
- };
 }

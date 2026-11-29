@@ -73,6 +73,14 @@ describe('sync preference and blob materialization',()=>{
   expect(result.data.records[siteURL]).toEqual(remoteRecord);
  });
 
+ it('captures a twelve-candidate icon record without dropping or rejecting it',async()=>{
+  const localStore=storage({settings:{},prefs:{},order:[]}),bookmarks=bookmarkAPI();
+  const items=Array.from({length:12},(_,index)=>({asset:String(index).padStart(64,'a'),bytes:1,mime:'image/png',width:32,height:32}));
+  const capture=createBookmarkSnapshot({api:{storage:{local:localStore},bookmarks},readRecords:async()=>[{key:siteURL,value:{items,time:1,algorithm:4}}],itemRef:async item=>item});
+  const result=await capture.capture({idMap:{'bookmark-site':siteId}},{...emptyData(),sites:{}});
+  expect(result.data.records[siteURL].items).toHaveLength(12);
+ });
+
  it('does not write default preference back to local storage',async()=>{
   const localStore=storage({settings:{},prefs:{},order:[]}),bookmarks=bookmarkAPI();
   const data:any=emptyData();data.sites[siteId]={title:'Example',url:siteURL,preference:{appearance:'image',color:null,customColor:false,scale:100,source:'auto',offsetX:0,offsetY:0,customized:false}};data.order=[siteId];

@@ -1,4 +1,6 @@
 import {ensureManagedFolder} from '../../sync/folder.js';
+export const SYNC_DEBOUNCE_MS=150;
+export const SYNC_RECHECK_DELAY_MS=250;
 export function createSyncScheduler({engine,api}){
  let timer,executing=null,pendingOptions=null,pendingQueue=false;
  function mergeOptions(current={},next={}){
@@ -8,8 +10,11 @@ export function createSyncScheduler({engine,api}){
   const saved=await api.storage.local.get(['syncState','syncStatus','settings']);
   if(saved.settings?.cloud?.enabled&&saved.syncState?.dirty&&!saved.syncStatus?.paused){
    const retry=saved.syncStatus?.retryAt||0;
-   if(saved.syncStatus?.errorKey==='syncLocalChanged')timer=setTimeout(()=>execute(),Math.max(100,retry-Date.now()));
-   await api.alarms.create('yiu-sync-work',{when:Math.max(Date.now()+30000,retry)});
+   if(saved.syncStatus?.state==='pending'){
+    const wait=retry?Math.max(100,retry-Date.now()):SYNC_RECHECK_DELAY_MS;
+    timer=setTimeout(()=>execute(),wait);
+    await api.alarms.create('yiu-sync-work',{when:Date.now()+Math.max(1000,wait)});
+   }else await api.alarms.create('yiu-sync-work',{when:Math.max(Date.now()+30000,retry)});
   }
  }
  async function execute(options={}){
@@ -32,7 +37,7 @@ export function createSyncScheduler({engine,api}){
   if(!saved.settings?.cloud?.enabled)return;
   await api.storage.local.set({syncState:{...saved.syncState,dirty:true,dirtySince:saved.syncState?.dirtySince||Date.now()},...(notify?{syncStatus:await pendingNotice()}:{})});
   if(executing){pendingQueue=true;return;}
-  if(!timer)timer=setTimeout(()=>execute(),150);
+  clearTimeout(timer);timer=setTimeout(()=>execute(),SYNC_DEBOUNCE_MS);
   await api.alarms.create('yiu-sync-work',{when:Date.now()+30000});
  }
  async function pendingNotice(){const old=(await api.storage.local.get('syncStatus')).syncStatus||{};return {...old,state:old.paused||old.retryAt>Date.now()?old.state:'pending',noticeId:crypto.randomUUID()};}

@@ -2,6 +2,7 @@ import {findFolder as managedFolder,ensureManagedFolder,isFolderMarker} from '..
 import {dbReadRecords as readRecords,dbWriteRecords as writeRecords} from '../storage/icon-records.js';
 import {imageInfo} from '../icons/codec.js';
 import {iconURL,DEFAULT_ICON_TEMPLATE} from './settings.js';
+import {MAX_ICON_ITEMS} from '../../sync/model.js';
 export const MAX_BACKUP=64*1024*1024;
 const validURL=value=>{try{return ['https:','http:'].includes(new URL(value).protocol);}catch{return false;}};
 export const findFolder=managedFolder;
@@ -45,7 +46,7 @@ export async function prepareBackup(text){
   b.settings={iconTemplate:template,cloud:{url:cloudURL,username:'',password:'',remember:false}};
   const urls=new Set(b.sites.map(s=>s.url));const records=await unpack(b.records);
   for(const r of records){
-    if(!r||!urls.has(r.key)||!r.value||!Array.isArray(r.value.items)||r.value.items.length>8)throw new Error('invalidBackup');
+    if(!r||!urls.has(r.key)||!r.value||!Array.isArray(r.value.items)||r.value.items.length>MAX_ICON_ITEMS)throw new Error('invalidBackup');
     const clean={items:[],time:Number.isFinite(r.value.time)?r.value.time:0};
     async function item(v,upload=false){if(!v||!(v.blob instanceof Blob)||(!upload&&!validURL(v.url)))throw new Error('invalidBackup');const dimensions=await imageInfo(v.blob,upload?12*1024*1024:3*1024*1024);return {blob:v.blob,...dimensions,...(!upload?{url:v.url,type:String(v.type||'icon').slice(0,40)}:{})};}
     clean.items=await Promise.all(r.value.items.map(v=>item(v)));if(r.value.upload)clean.upload=await item(r.value.upload,true);if(r.value.thirdParty)clean.thirdParty=await item(r.value.thirdParty);if(r.value.appStore)clean.appStore=await item(r.value.appStore);clean.algorithm=r.value.algorithm||0;r.value=clean;

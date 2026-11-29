@@ -1,8 +1,9 @@
 import {sendRequest} from '../protocol.js';
+import {MAX_ICON_ITEMS} from '../../sync/model.js';
 
 let database,opening;
 export function validIconRecord(value){
- if(!value||typeof value!=='object'||!Array.isArray(value.items)||value.items.length>12)return false;
+ if(!value||typeof value!=='object'||!Array.isArray(value.items)||value.items.length>MAX_ICON_ITEMS)return false;
  const validItem=item=>item&&typeof item==='object'&&((typeof item.glyph==='string'&&item.glyph.length>0)||(item.blob instanceof Blob&&Number.isFinite(item.width)&&item.width>0&&Number.isFinite(item.height)&&item.height>0));
  return value.items.every(validItem)&&['upload','thirdParty','appStore'].every(key=>value[key]==null||validItem(value[key]));
 }

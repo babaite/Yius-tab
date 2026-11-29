@@ -69,13 +69,14 @@ function makeBrowser(name){
 
 function makeWebDAV(){
  const files=new Map(),conflicts=[];
- let revision=0,timeouts=0,emptyPropfind=false,logReads=0;
+ let revision=0,timeouts=0,emptyPropfind=false,logReads=0,latency=0,putEtag=true;
  const pathOf=value=>new URL(value).pathname;
  const etag=()=>`"v${++revision}"`;
  const xml=url=>`<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"><d:response><d:href>${pathOf(url)}</d:href><d:propstat><d:prop><d:getetag>${files.get(pathOf(url))?.etag||''}</d:getetag></d:prop></d:propstat></d:response></d:multistatus>`;
  async function fetcher(url,{method='GET',body,headers={}}={}){
-  if(timeouts>0){timeouts--;throw new Error('proxy timeout');}
   const path=pathOf(url);
+  if(latency)await new Promise(resolve=>setTimeout(resolve,latency));
+  if(timeouts>0){timeouts--;throw new Error('proxy timeout');}
   if(method==='PROPFIND'){
    if(path===pathOf(cloud.url)){
     if(emptyPropfind)return new Response('<?xml version="1.0"?><d:multistatus xmlns:d="DAV:"></d:multistatus>',{status:207});
@@ -98,9 +99,15 @@ function makeWebDAV(){
    const current=files.get(path);
    if(headers['If-Match']&&headers['If-Match']!==current?.etag)return new Response('',{status:412});
    if(headers['If-None-Match']==='*'&&current)return new Response('',{status:412});
-   if(path.includes('/_sync-conflicts/'))conflicts.push(JSON.parse(String(body)));
-   const next=etag();files.set(path,{body:String(body),etag:next});
-   return new Response('',{status:current?204:201,headers:{ETag:next}});
+   let stored=body;
+   if(body instanceof Blob){
+    let stream=body.stream();
+    if(headers['Content-Encoding']==='gzip')stream=stream.pipeThrough(new DecompressionStream('gzip'));
+    stored=await new Response(stream).text();
+   }else stored=String(body);
+   if(path.includes('/_sync-conflicts/'))conflicts.push(JSON.parse(stored));
+   const next=etag();files.set(path,{body:stored,etag:next});
+   return new Response('',{status:current?204:201,headers:putEtag?{ETag:next}:{}});
   }
   if(method==='DELETE'){files.delete(path);return new Response('',{status:204});}
   return new Response('',{status:405});
@@ -111,13 +118,16 @@ function makeWebDAV(){
   get log(){const file=files.get(pathOf(cloud.url));return file?JSON.parse(file.body):null;},
   failNext(count=1){timeouts=count;},
   clearRemote(){files.delete(pathOf(cloud.url));},
+ truncateLog(count=1){const path=pathOf(cloud.url),file=files.get(path);if(!file)return;const value=JSON.parse(file.body);value.changes.splice(Math.max(0,value.changes.length-count));file.body=JSON.stringify(value);file.etag=etag();},
+  setLatency(value){latency=value;},
+  setPutEtag(value){putEtag=value;},
   setEmptyPropfind(value){emptyPropfind=value;}
  };
 }
 
 function makeEngine(browser,remote,clock){
  const records=new Map(),cache=new Map();
- return createSyncEngine({
+ const engine=createSyncEngine({
   api:browser.api,
   fetcher:remote.fetcher,
   readRecords:async()=>[...records].map(([key,value])=>({key,value})),
@@ -128,6 +138,7 @@ function makeEngine(browser,remote,clock){
   sleep,
   random:()=>0
  });
+ return Object.assign(engine,{records,cache});
 }
 
 const remote=makeWebDAV();
@@ -198,6 +209,55 @@ assert.equal(a.site().title,'Edited on browser A');
  assert.ok(Number.isFinite(tombstone.payload.deleted_at));
  await engineD.run({force:true});
  assert.equal(d.site(),null);
+}
+
+{
+ const rollbackRemote=makeWebDAV(),rollbackClock={value:9000};
+ const r=makeBrowser('r'),engineR=makeEngine(r,rollbackRemote,rollbackClock);
+ await engineR.run({force:true});
+ const committed=rollbackRemote.log.changes.length;
+ rollbackRemote.truncateLog();
+ r.storage.data.syncStatus={...r.storage.data.syncStatus,state:'error',errorKey:'syncRemoteReset',paused:true};
+ r.storage.data.syncState={...r.storage.data.syncState,lastResetDiagnostics:{reason:'reset-cursor-overrun'}};
+ r.rename('Recovered after provider rollback');engineR.dirty();
+ await engineR.run();
+ assert.equal(r.storage.data.syncStatus.state,'synced');
+ assert.equal(r.site().title,'Recovered after provider rollback');
+ assert.ok(rollbackRemote.log.changes.some(change=>change.payload.site?.title==='Recovered after provider rollback'));
+ assert.ok(rollbackRemote.log.changes.length>=committed);
+ assert.equal(r.storage.data.syncState.remoteCursor,rollbackRemote.log.changes.length);
+ assert.equal(r.storage.data.syncState.lastTruncationRecovery.reason,'reset-cursor-overrun');
+}
+
+{
+ const stressRemote=makeWebDAV(),stressClock={value:12000};
+ const s=makeBrowser('s'),engineS=makeEngine(s,stressRemote,stressClock);
+ await engineS.run({force:true});
+ for(let index=1;index<=12;index++){
+  s.rename('Rapid edit '+index);engineS.dirty();
+  if(index%3===0)stressRemote.truncateLog();
+  await engineS.run({force:true});
+  assert.equal(s.storage.data.syncStatus.state,'synced',JSON.stringify({index,status:s.storage.data.syncStatus,conflicts:s.storage.data.syncConflicts,remoteChanges:stressRemote.log?.changes?.length,cursor:s.storage.data.syncState.remoteCursor,pending:s.storage.data.syncState.pendingChanges?.length,recovery:s.storage.data.syncState.lastTruncationRecovery}));
+  assert.equal(s.site().title,'Rapid edit '+index);
+  assert.equal(s.storage.data.syncState.remoteCursor,stressRemote.log.changes.length);
+ }
+}
+
+{
+ const timedRemote=makeWebDAV(),timedClock={value:16000};
+ const timed=makeBrowser('timed'),engineTimed=makeEngine(timed,timedRemote,timedClock);
+ await engineTimed.run({force:true});
+ timedRemote.setLatency(25);
+ timedRemote.setPutEtag(false);
+ const iconURL='https://example.com/new-icon.png',blob=new Blob([new Uint8Array([137,80,78,71,1,2,3,4])],{type:'image/png'});
+ engineTimed.records.set('https://example.com/',{items:[{blob,width:1,height:1,url:iconURL}],time:timedClock.value++,algorithm:4});
+ timed.storage.data.prefs[timed.siteId]={appearance:'image',color:null,customColor:false,scale:100,source:iconURL,offsetX:0,offsetY:0,customized:true};
+ engineTimed.dirty();
+ const started=performance.now();
+ await engineTimed.run({force:true});
+ const elapsed=performance.now()-started;
+ assert.equal(timed.storage.data.syncStatus.state,'synced');
+ assert.ok(elapsed<1000,'single icon sync took '+Math.round(elapsed)+' ms');
 }
 
 console.log('sync integration tests passed');

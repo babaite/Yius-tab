@@ -129,6 +129,10 @@ rows = {'syncActivity': ['\u540c\u6b65\u4e0e\u6062\u590d',
  '; Option/Alt-click to edit icon',
  '\uff1aOption / Alt \u30af\u30ea\u30c3\u30af\u3067\u30a2\u30a4\u30b3\u30f3\u3092\u8a2d\u5b9a',
  '; Option/Alt \ud0a4\ub97c \ub204\ub974\uace0 \ud074\ub9ad\ud558\uc5ec \uc544\uc774\ucf58 \uc124\uc815'],
+ 'batchModeHint': ['批量模式：Option 或 Alt 点击图标删除单个网站；按 Escape 退出。',
+ 'Batch mode: Option/Alt-click an icon to delete that single website; press Escape to exit.',
+ '一括モード：Option / Alt クリックで1件だけ削除します。Escape で終了します。',
+ '일괄 모드: Option/Alt 키를 누르고 클릭하면 한 개만 삭제됩니다. Escape로 종료합니다.'],
  'openFailed': ['\u65e0\u6cd5\u6253\u5f00\u6b64\u5730\u5740\uff0c\u8bf7\u5728\u4e66\u7b7e\u7ba1\u7406\u5668\u4e2d\u68c0\u67e5\u7f51\u5740\u3002',
  'Could not open this address. Check the URL in your bookmarks.',
  '\u3053\u306e\u30a2\u30c9\u30ec\u30b9\u3092\u958b\u3051\u307e\u305b\u3093\u3002\u30d6\u30c3\u30af\u30de\u30fc\u30af\u306e URL \u3092\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002',
@@ -569,11 +573,15 @@ rows['cloudURL'] = ['WebDAV \u670d\u52a1\u5668\u5730\u5740', 'WebDAV server URL'
 rows['cloudHint'] = ['\u586b\u5199\u670d\u52a1\u5546\u63d0\u4f9b\u7684\u670d\u52a1\u5668\u5730\u5740\u3001\u8d26\u53f7\u548c\u5e94\u7528\u5bc6\u7801\u3002\u5f00\u542f\u540e\u81ea\u52a8\u540c\u6b65\u914d\u7f6e\u548c\u56fe\u6807\u3002', 'Enter the server URL, username, and app password supplied by your provider. Sync configuration and icons automatically when enabled.', '\u63d0\u4f9b\u5143\u306e\u30b5\u30fc\u30d0\u30fc URL\u3001\u30a2\u30ab\u30a6\u30f3\u30c8\u3001\u30a2\u30d7\u30ea\u30d1\u30b9\u30ef\u30fc\u30c9\u3092\u5165\u529b\u3057\u3066\u304f\u3060\u3055\u3044\u3002\u6709\u52b9\u306b\u3059\u308b\u3068\u8a2d\u5b9a\u3068\u30a2\u30a4\u30b3\u30f3\u3092\u81ea\u52d5\u540c\u671f\u3057\u307e\u3059\u3002', '\uc11c\ube44\uc2a4 \uc81c\uacf5\uc790\uc758 \uc11c\ubc84 \uc8fc\uc18c, \uacc4\uc815 \ubc0f \uc571 \ube44\ubc00\ubc88\ud638\ub97c \uc785\ub825\ud558\uc138\uc694. \ud65c\uc131\ud654\ud558\uba74 \uc124\uc815\uacfc \uc544\uc774\ucf58\uc744 \uc790\ub3d9 \ub3d9\uae30\ud654\ud569\ub2c8\ub2e4.']
 rows['syncDiagnostics'] = ['\u4e0b\u8f7d\u540c\u6b65\u8bca\u65ad', 'Download sync diagnostics', '\u540c\u671f\u8a3a\u65ad\u3092\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9', '\ub3d9\uae30\ud654 \uc9c4\ub2e8 \ub2e4\uc6b4\ub85c\ub4dc']
 rows['folderMarkerDuplicate'] = ['\u68c0\u6d4b\u5230 {count} \u4e2a\u91cd\u590d\u6807\u8bb0\uff0c\u8bf7\u68c0\u67e5\u4e66\u7b7e\u3002', 'Detected {count} duplicate folder markers. Please check your bookmarks.', '{count} \u500b\u306e\u91cd\u8907\u30de\u30fc\u30ab\u30fc\u3092\u691c\u51fa\u3057\u307e\u3057\u305f\u3002\u30d6\u30c3\u30af\u30de\u30fc\u30af\u3092\u78ba\u8a8d\u3057\u3066\u304f\u3060\u3055\u3044\u3002', '\uc911\ubcf5 \ud3f4\ub354 \ub9c8\ucee4\uac00 {count}\uac1c \ubc1c\uacac\ub418\uc5c8\uc2b5\ub2c8\ub2e4. \ubd81\ub9c8\ud06c\ub97c \ud655\uc778\ud558\uc138\uc694.']
-rows['deleteSelected'] = ['\u5220\u9664\u9009\u4e2d\u9879\uff08{count}\uff09', 'Delete selected ({count})', '\u9078\u629e\u3092\u524a\u9664\uff08{count}\uff09', '\uc120\ud0dd \ud56d\ubaa9 \uc0ad\uc81c ({count})']
 rows['deleteBookmark'] = ['\u5220\u9664\u300c{title}\u300d', 'Delete “{title}”', '\u300c{title}\u300d\u3092\u524a\u9664', '\u201c{title}\u201d \uc0ad\uc81c']
-rows['deleteRollback'] = ['{count} \u9879\u5220\u9664\u5931\u8d25\uff0c\u5df2\u6062\u590d\u5230\u7f51\u683c\u3002', '{count} items could not be deleted and were restored to the grid.', '{count} \u4ef6\u3092\u524a\u9664\u3067\u304d\u306a\u304b\u3063\u305f\u305f\u3081\u3001\u30b0\u30ea\u30c3\u30c9\u306b\u623b\u3057\u307e\u3057\u305f\u3002', '{count}\uac1c \ud56d\ubaa9\uc744 \uc0ad\uc81c\ud558\uc9c0 \ubabb\ud574 \uadf8\ub9ac\ub4dc\ub85c \ubcf5\uc6d0\ud588\uc2b5\ub2c8\ub2e4.']
+rows['deleteFailed'] = ['删除失败，已恢复到网格。', 'Could not delete the bookmark. It was restored to the grid.', '削除できなかったため、グリッドに戻しました。', '삭제하지 못해 그리드로 복원했습니다.']
 rows.update({
  'syncNowAction': ['\u7acb\u5373\u540c\u6b65', 'Sync now', '\u4eca\u3059\u3050\u540c\u671f', '\uc9c0\uae08 \ub3d9\uae30\ud654'],
+ 'syncResetLogId': ['原因：远端日志 ID 已变化。', 'Reason: the remote log ID changed.', '理由：リモート履歴 ID が変わりました。', '원인: 원격 기록 ID가 변경되었습니다.'],
+ 'syncResetEmptyLog': ['原因：远端变更记录变为空。', 'Reason: the remote change log became empty.', '理由：リモートの変更履歴が空になりました。', '원인: 원격 변경 기록이 비었습니다.'],
+ 'syncResetCursorOverrun': ['原因：本地游标超出远端记录长度。', 'Reason: the local cursor exceeds the remote log length.', '理由：ローカルカーソルがリモート履歴の長さを超えています。', '원인: 로컬 커서가 원격 기록 길이를 초과합니다.'],
+ 'syncResetPrefixMismatch': ['原因：远端历史前缀与本地基线不再一致。', 'Reason: the remote history prefix no longer matches the local baseline.', '理由：リモート履歴の前部がローカル基準と一致しません。', '원인: 원격 기록의 앞부분이 로컬 기준과 다릅니다.'],
+ 'syncResetLastChangeMismatch': ['原因：远端游标末条记录与本地基线不再一致。', 'Reason: the remote change at the local cursor no longer matches the baseline.', '理由：ローカルカーソル位置のリモート変更が基準と一致しません。', '원인: 로컬 커서 위치의 원격 변경이 기준과 다릅니다.'],
  'syncTestConnection': ['\u6d4b\u8bd5\u8fde\u63a5', 'Test connection', '\u63a5\u7d9a\u3092\u30c6\u30b9\u30c8', '\uc5f0\uacb0 \ud14c\uc2a4\ud2b8'],
  'syncTesting': ['\u6b63\u5728\u6d4b\u8bd5\u8fde\u63a5\u2026', 'Testing connection\u2026', '\u63a5\u7d9a\u3092\u30c6\u30b9\u30c8\u4e2d\u2026', '\uc5f0\uacb0 \ud14c\uc2a4\ud2b8 \uc911\u2026'],
  'syncReachable': ['\u8fde\u63a5\u53ef\u7528', 'Connection available', '\u63a5\u7d9a\u3067\u304d\u307e\u3059', '\uc5f0\uacb0 \uac00\ub2a5'],

@@ -40,4 +40,22 @@ describe('virtual bookmark grid',()=>{
   expect(result.endIndex).toBe(0);
   expect(result.renderedCount).toBe(0);
  });
+
+ it('centers a small grid and moves the top upward as rows are added',()=>{
+  const oneRow=computeGridWindow({...base,count:2});
+  const threeRows=computeGridWindow({...base,count:18});
+  const overflowing=computeGridWindow({...base,count:42});
+  expect(oneRow.rows).toBe(1);
+  expect(oneRow.paddingTop).toBe(348);
+  expect(threeRows.rows).toBe(3);
+  expect(threeRows.paddingTop).toBe(224);
+  expect(oneRow.paddingTop).toBeGreaterThan(threeRows.paddingTop);
+  expect(threeRows.paddingTop).toBeGreaterThan(overflowing.paddingTop);
+  expect(overflowing.paddingTop).toBe(120);
+ });
+
+ it('can preserve an explicitly top-aligned layout',()=>{
+  const result=computeGridWindow({...base,count:2,adaptiveTop:false});
+  expect(result.paddingTop).toBe(base.paddingTop);
+ });
 });

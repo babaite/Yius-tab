@@ -6,9 +6,10 @@ import {
  createChange,
  hashEntity,
  newULID,
- reconcileChanges
+ reconcileChanges,
+ remoteLogResetDiagnostic
 } from '../../../core/sync/change-log.js';
-import {references} from '../../../sync/model.js';
+import {MAX_ICON_ITEMS,references,validateIconRecordValue} from '../../../sync/model.js';
 
 const preference={appearance:'image',color:null,customColor:false,scale:100,source:'auto',offsetX:0,offsetY:0};
 const siteId=newULID(10),deviceA=newULID(20),deviceB=newULID(30);
@@ -50,10 +51,18 @@ describe('change-log invariants',()=>{
  });
 
  it('detects a divergent branch as a conflict',async()=>{
-  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:basePayload,device_id:deviceA,created_at:20});
+  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:{kind:'site',site:{...baseSite,title:'Local branch'}},device_id:deviceA,created_at:20});
   const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:ZERO_HASH,payload:basePayload,device_id:deviceB,created_at:10});
   const result=await reconcileChanges({log:log([remote]),baseEntities:{},localChanges:[local],remoteCursor:0} as any);
   expect(result.conflicts).toHaveLength(1);
+  expect(result.outgoing).toHaveLength(0);
+ });
+
+ it('adopts a divergent remote branch when its final payload is identical to local',async()=>{
+  const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:ZERO_HASH,payload:basePayload,device_id:deviceB,created_at:20});
+  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:basePayload,device_id:deviceA,created_at:21});
+  const result=await reconcileChanges({log:log([remote]),baseEntities:{},localChanges:[local],remoteCursor:0} as any);
+  expect(result.conflicts).toHaveLength(0);
   expect(result.outgoing).toHaveLength(0);
  });
 
@@ -79,6 +88,23 @@ describe('change-log invariants',()=>{
   const before=await cursorProof(first,1),after=await cursorProof(rewritten,1);
   expect(after.prefix_hash).not.toBe(before.prefix_hash);
   expect(after.last_change_hash).not.toBe(before.last_change_hash);
+ });
+
+ it('classifies each remote reset condition',async()=>{
+  const first=log([initial]),proof=await cursorProof(first,1);
+  const meta:any={logId:first.log_id,remoteCursor:1,cursor_prefix_hash:proof.prefix_hash,last_applied_change_hash:proof.last_change_hash};
+  expect(await remoteLogResetDiagnostic(first,meta)).toBeNull();
+  expect((await remoteLogResetDiagnostic({...first,log_id:newULID(4)},meta))?.reason).toBe('reset-log-id');
+  expect((await remoteLogResetDiagnostic({...first,changes:[]},meta))?.reason).toBe('reset-empty-log');
+  expect((await remoteLogResetDiagnostic(first,{...meta,remoteCursor:2}))?.reason).toBe('reset-cursor-overrun');
+  expect((await remoteLogResetDiagnostic(first,{...meta,cursor_prefix_hash:'a'.repeat(64)}))?.reason).toBe('reset-prefix-mismatch');
+  expect((await remoteLogResetDiagnostic(first,{...meta,last_applied_change_hash:'b'.repeat(64)}))?.reason).toBe('reset-last-change-mismatch');
+ });
+
+ it('accepts every icon candidate the local database stores',()=>{
+  const items=Array.from({length:MAX_ICON_ITEMS},()=>({asset:'a'.repeat(64),bytes:1,mime:'image/png',width:32,height:32}));
+  expect(()=>validateIconRecordValue('https://example.com/',{items,time:1,algorithm:4})).not.toThrow();
+  expect(()=>validateIconRecordValue('https://example.com/',{items:[...items,items[0]],time:1,algorithm:4})).toThrow('syncInvalidData');
  });
 
  it('rejects unknown and malformed upsert payloads',async()=>{

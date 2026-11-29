@@ -19,6 +19,7 @@ import {
  newULID,
  projectEntities,
  reconcileChanges,
+ remoteLogResetDiagnostic,
  snapshotToEntities,
  validateChangeLog
 } from '../core/sync/change-log.js';
@@ -47,7 +48,7 @@ export function createSyncEngine({
  function dirty(){if(applying){pendingDuringApply=true;return false;}generation++;if(running)rerun=true;return true;}
 
  const transport=createWebDAV({api,fetcher,isOnline,onRequest:()=>requestCount++,onResponse:operation=>operations.push(operation),sleep,random});
- const {request,bytes,readTag,probe}=transport;
+ const {request,bytes,readTag,headTag,probe}=transport;
  const {itemRef,acquireAssets,collectGarbage}=createAssetService({api,request,bytes,cache,now,blobs,recentUploads});
  const {capture}=createBookmarkSnapshot({api,readRecords,itemRef});
  const {apply}=createSnapshotApplier({api,writeRecords,now,blobs,getGeneration:()=>generation,setApplying:value=>{applying=value;},expectMutation:id=>{if(id)expectedApplyIds.add(id);}});
@@ -82,6 +83,16 @@ export function createSyncEngine({
   };
  }
  function siteCount(entities){return Object.values(entities||{}).filter(entity=>entity.operation==='upsert'&&entity.payload?.kind==='site').length;}
+ function resetFailure(diagnostic,remoteEtag){
+  return Object.assign(failure('syncRemoteReset',diagnostic.reason),{
+   resetDiagnostics:{...diagnostic,remoteEtag:remoteEtag||null,observedAt:now()}
+  });
+ }
+ function clearErrorState(meta){
+  const next={...meta};
+  for(const key of ['lastError','lastErrorCode','lastErrorStage','lastErrorAt','lastResetDiagnostics','dirtySince'])delete next[key];
+  return next;
+ }
  function mergeEntityReferences(meta,entities,documents){
   const refs=collectEntityReferences(entities);
   return {
@@ -122,62 +133,87 @@ export function createSyncEngine({
   meta.deviceId=id;
   if(meta.configKey!==key){meta=newMeta(config.url,key,id);}
   if(saved.syncApplyJournal?.mapping)meta={...meta,idMap:{...meta.idMap,...saved.syncApplyJournal.mapping},dirty:true};
-  if(saved.syncStatus?.paused&&!options.force&&!options.resolution&&!options.deleteApproval)return;
+  const recoverableTruncation=saved.syncStatus?.errorKey==='syncRemoteReset'&&saved.syncState?.lastResetDiagnostics?.reason==='reset-cursor-overrun';
+  if(saved.syncStatus?.paused&&!recoverableTruncation&&!options.force&&!options.resolution&&!options.deleteApproval)return;
   if(!options.force&&saved.syncStatus?.retryAt>now())return;
 
   if(recentEndpoint!==configKey(config)){recentUploads.clear();recentEndpoint=configKey(config);}
   await api.storage.local.set({syncState:meta});
-  await status('checking',{errorKey:null,lastChecked:now()});
+  await status('checking',{errorKey:null,errorCode:null,lastChecked:now()});
 
   for(let cycle=0;cycle<4;cycle++){
    try{
-    const runGeneration=generation;
-    const remoteTag=await readTag(config);
-    if(!options.force&&meta.last_remote_etag&&remoteTag===meta.last_remote_etag&&!meta.dirty&&!(meta.pendingChanges||[]).length){
-     await status('synced',{lastChecked:now(),errorKey:null,retryAt:null,paused:false});
-     return;
+    if(!generation&&!meta.dirty&&!(meta.pendingChanges||[]).length){
+     const remoteTag=await headTag(config);
+     if(meta.last_remote_etag&&remoteTag===meta.last_remote_etag){
+      await api.storage.local.set({syncState:clearErrorState(meta)});
+      await status('synced',{lastChecked:now(),errorKey:null,errorCode:null,retryAt:null,paused:false});
+      return;
+     }
     }
-    if(!remoteTag&&(meta.logId||siteCount(meta.entities)))throw failure('syncRemoteMissing');
-    await status('syncing',{errorKey:null,paused:false});
-    await probe(config,meta,configKey(config));
+    await status('syncing',{errorKey:null,errorCode:null,paused:false});
 
-    const pulled=remoteTag?await readLog(config,id,remoteTag):{log:null,etag:null,migrated:false,missing:true};
+    let pulled,cachedRemote=false;
+    try{
+     if((generation||meta.dirty)&&meta.last_remote_etag&&meta.log&&meta.entities&&meta.base){
+      const remoteTag=await headTag(config);
+      cachedRemote=Boolean(remoteTag&&remoteTag===meta.last_remote_etag);
+      pulled=cachedRemote?{log:meta.log,etag:remoteTag,missing:false}:await readLog(config);
+     }else pulled=await readLog(config);
+    }catch(error){error.stage||='remote-read';throw error;}
+    if(pulled.missing&&(meta.logId||siteCount(meta.entities)))throw failure('syncRemoteMissing');
+    await probe(config,meta,configKey(config));
     let log=pulled.log||meta.log||emptyLog();
-    if(meta.logId&&log.log_id!==meta.logId&&log.changes.length)throw failure('syncRemoteReset');
-    if(meta.logId&&!log.changes.length)throw failure('syncRemoteReset');
-    if((meta.remoteCursor||0)>log.changes.length)throw failure('syncRemoteReset');
     if(meta.remoteCursor&&!meta.cursor_prefix_hash)meta={...meta,remoteCursor:0};
     validateChangeLog(log);
-    if(meta.remoteCursor){
-     const proof=await cursorProof(log,meta.remoteCursor);
-     if(meta.cursor_prefix_hash&&meta.cursor_prefix_hash!==proof.prefix_hash)throw failure('syncRemoteReset');
-     if(meta.last_applied_change_hash&&meta.last_applied_change_hash!==proof.last_change_hash)throw failure('syncRemoteReset');
+    const reset=cachedRemote?null:await remoteLogResetDiagnostic(log,meta);
+    let truncated=false;
+    if(reset){
+     if(reset.reason==='reset-cursor-overrun'&&log.log_id===meta.logId){
+      truncated=true;
+      const proof=await cursorProof(log,log.changes.length);
+      meta={...meta,remoteCursor:log.changes.length,cursor_prefix_hash:proof.prefix_hash,last_applied_change_hash:proof.last_change_hash,lastTruncationRecovery:{...reset,recoveredAt:now()}};
+      await api.storage.local.set({syncState:meta});
+     }else throw resetFailure(reset,pulled.etag);
     }
-    const remoteEntities=await appendChanges({},log.changes);
-    meta=mergeEntityReferences(meta,remoteEntities,log.documents);
-    const remoteData=projectEntities(remoteEntities);
+    let remoteEntities,remoteData;
+    if(cachedRemote){
+     remoteEntities=meta.entities;remoteData=meta.base;
+    }else{
+     try{
+      remoteEntities=await appendChanges({},log.changes);
+      meta=mergeEntityReferences(meta,remoteEntities,log.documents);
+      remoteData=projectEntities(remoteEntities);
+     }catch(error){error.stage||='remote-project';throw error;}
+    }
     if(!meta.base&&siteCount(remoteEntities))meta.base=clone(remoteData);
-    const local=await capture(meta,remoteData);
+    let local;
+    try{local=await capture(meta,remoteData);}catch(error){error.stage||='local-capture';throw error;}
+    const commitGeneration=generation;
     if(local.folderLost&&siteCount(meta.entities))throw failure('syncEmptyGuard');
 
-    const current=await snapshotToEntities(local.data,meta,now());
+    let current;
+    try{current=await snapshotToEntities(local.data,meta,now());}catch(error){error.stage||='entity-build';throw error;}
     meta={...meta,idMap:local.mapping,iconIds:current.iconIds,entityIds:current.entityIds};
     if(!log.changes.length)log={...log,documents:{settings:current.entityIds.settings,order:current.entityIds.order}};
-    const pending=options.recovery?[]:await buildPendingChanges({
-     currentEntities:current.entities,
-     baseEntities:meta.entities||{},
-     previousChanges:meta.pendingChanges||[],
-     device_id:id,
-     now:now()
-    });
+    const baseEntities=truncated?remoteEntities:meta.entities||{};
+    let pending;
+    try{pending=options.recovery?[]:await buildPendingChanges({
+      currentEntities:current.entities,
+      baseEntities,
+      previousChanges:meta.pendingChanges||[],
+      device_id:id,
+      now:now()
+     });}catch(error){error.stage||='pending-build';throw error;}
     meta={...meta,pendingChanges:pending,dirty:Boolean(pending.length)};
-    const reconciled=await reconcileChanges({
-     log,
-     baseEntities:meta.entities||{},
-     localChanges:pending,
-     remoteCursor:meta.remoteCursor||0,
-     resolution:options.resolution
-    });
+    let reconciled;
+    try{reconciled=await reconcileChanges({
+      log,
+      baseEntities,
+      localChanges:pending,
+      remoteCursor:meta.remoteCursor||0,
+      resolution:options.resolution
+     });}catch(error){error.stage||='reconcile';throw error;}
 
     if(reconciled.conflicts.length){
      const conflicts=await persistConflicts(meta,reconciled.conflicts,reconciled.remoteEntities,config,id);
@@ -207,11 +243,11 @@ export function createSyncEngine({
     const known=new Set(references(remoteData));
     meta={...meta,pendingAssets:{hashes:[...references(data)],startedAt:now(),status:'syncing'}};
     await api.storage.local.set({syncState:meta});
-    try{await acquireAssets(config,data,known,meta);}catch(error){error.stage||='asset-sync';throw error;}
-    if(generation!==runGeneration)throw failure('syncLocalChanged');
+    try{await acquireAssets(config,data,known,meta,{downloadKnown:local.cacheMissing});}catch(error){error.stage||='asset-sync';throw error;}
+    if(generation!==commitGeneration)throw failure('syncLocalChanged');
 
     let nextTag=pulled.etag,requiresRecheck=false;
-    if(reconciled.outgoing.length||pulled.migrated||pulled.missing||!pulled.log){
+    if(reconciled.outgoing.length||pulled.missing||!pulled.log){
      let writtenTag;
      try{writtenTag=await writeLog(config,nextLog,pulled.etag);}catch(error){error.stage||='log-write';throw error;}
      requiresRecheck=!writtenTag;
@@ -219,13 +255,21 @@ export function createSyncEngine({
      published=true;
     }
     const finalProof=await cursorProof(nextLog,nextLog.changes.length);
+    if(requiresRecheck){
+     try{
+      const verified=await readLog(config),proof=verified.log?await cursorProof(verified.log,verified.log.changes.length):null;
+      if(proof&&verified.etag&&verified.log.log_id===nextLog.log_id&&verified.log.changes.length===nextLog.changes.length&&proof.prefix_hash===finalProof.prefix_hash&&proof.last_change_hash===finalProof.last_change_hash){
+       nextTag=verified.etag;requiresRecheck=false;
+      }
+     }catch{}
+    }
     const runId=newULID(now());
-    const applied=await apply(data,local,meta,runGeneration,runId);
+    const applied=await apply(data,local,meta,commitGeneration,runId);
     const idMap=applied.idMap,pendingLocal=pendingDuringApply||applied.localChangedDuringApply;
     pendingDuringApply=false;
     try{await collectGarbage(config,meta,new Set([...references(data)]));meta.lastGcError=null;}catch(error){meta.lastGcError=error.message||'gcFailed';}
     meta={
-     ...meta,
+     ...clearErrorState(meta),
      base:clone(data),
      idMap,
      entities:resultEntities,
@@ -238,13 +282,14 @@ export function createSyncEngine({
      deleteGuard:null,
      deleteApproval:null,
      conflicts:null,
-     pendingAssets:null
+     pendingAssets:null,
+     log:nextLog
     };
     meta.cursor_prefix_hash=finalProof.prefix_hash;meta.last_applied_change_hash=finalProof.last_change_hash;
     delete meta.remote;delete meta.etag;
     await api.storage.local.set({syncState:meta,syncConflicts:[]});
     if(pendingLocal)await status('pending',{lastChecked:now(),retryAt:now()+1000,paused:false,conflictCount:0,pendingDeletes:0,errorKey:'syncLocalChanged',noticeId:null});
-    else if(requiresRecheck)await status('pending',{lastChecked:now(),retryAt:null,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
+    else if(requiresRecheck)await status('pending',{lastChecked:now(),retryAt:now()+250,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
     else await status('synced',{lastSynced:now(),lastChecked:now(),retryAt:null,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
     return;
    }catch(error){
@@ -271,6 +316,7 @@ export function createSyncEngine({
     const meta=saved.syncState||newMeta(configFrom(saved).url,'',await deviceId());
     meta.dirty=true;meta.failures=(meta.failures||0)+1;
     meta.lastError=error.message||'syncFailed';meta.lastErrorCode=error.code||null;meta.lastErrorStage=error.stage||(error.message==='syncIncompleteApply'?'apply':null);meta.lastErrorAt=now();
+    if(error.message==='syncRemoteReset')meta.lastResetDiagnostics=error.resetDiagnostics||{reason:error.code||'unknown',observedAt:now()};
     await api.storage.local.set({syncState:meta});
     const known=['syncEmptyGuard','syncNoRecovery','syncLocalChanged','syncOffline','syncNetworkFailure','syncUnsupported','syncAuth','invalidCloudURL','syncRemember','syncInvalidData','syncFormat','syncFolder','syncTooLarge','syncAsset','syncBusy','syncRace','syncHTTP','syncRemoteMissing','syncIncompleteListing','syncRemoteReset','syncIncompleteApply'];
     const key=known.includes(error.message)?error.message:'syncFailed';
@@ -292,6 +338,7 @@ export function createSyncEngine({
    }
   })();
   const work=running;await work;
+  if(!pendingOptions&&!rerun)generation=0;
   if(pendingOptions){const next=pendingOptions;pendingOptions=null;return run(next);}
   if(rerun){rerun=false;const saved=await api.storage.local.get('syncState');await api.storage.local.set({syncState:{...saved.syncState,dirty:true}});}
   return work;

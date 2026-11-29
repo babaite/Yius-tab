@@ -1,5 +1,7 @@
 :root{color-scheme:light dark;--bg:#e9e8e7;--text:#353638;--panel:#fff;--line:#e8e8ea;--weight:400}
+:root{--delete-icon-ink:#535a65;--delete-icon-bg:#f7f8faee;--delete-icon-hover-bg:#fffffff8;--delete-icon-shadow:0 5px 16px #00000024,0 1px 3px #00000015;--delete-icon-edge:#ffffffb3;--delete-icon-hover-shadow:0 6px 18px #00000029,0 1px 3px #00000018}
 @media(prefers-color-scheme:dark){:root{--bg:rgb(32,33,36);--text:#ececee;--panel:#2c2d30;--line:#48494d;--weight:450}}
+ @media(prefers-color-scheme:dark){:root{--delete-icon-ink:#f5f6f8;--delete-icon-bg:#3a3b3fee;--delete-icon-hover-bg:#45464bf5;--delete-icon-shadow:0 5px 16px #0000005e,0 1px 3px #00000042;--delete-icon-edge:#ffffff24;--delete-icon-hover-shadow:0 6px 18px #00000066,0 1px 3px #00000047}}
 :root{--scale-track:#929aa6;--scale-fill:#68788b;--scale-thumb:#fff;--scale-edge:#9ba4b0;--confirm-bg:#066bda}
 @media(prefers-color-scheme:dark){:root{--scale-track:#737c88;--scale-fill:#bbc4cf;--scale-thumb:#f1f4f8;--scale-edge:#c7d0dc;--confirm-bg:#529fff}}
 html[data-theme="light"]{--scale-track:#929aa6;--scale-fill:#68788b;--scale-thumb:#fff;--scale-edge:#9ba4b0;--confirm-bg:#066bda}
@@ -19,3 +21,4 @@ html[data-theme=dark]{--shade-top:.64;--shade-mid:.40;--shade-low:.14}
 html[data-theme=light]{--shade-top:.20;--shade-mid:.11;--shade-low:.035}
 
 html[data-theme=light]{--bg:#e9e8e7;--text:#353638;--panel:#fff;--line:#e8e8ea;--weight:400}html[data-theme=dark]{--bg:rgb(32,33,36);--text:#ececee;--panel:#2c2d30;--line:#48494d;--weight:450}
+html[data-theme=light]{--delete-icon-ink:#535a65;--delete-icon-bg:#f7f8faee;--delete-icon-hover-bg:#fffffff8;--delete-icon-shadow:0 5px 16px #00000024,0 1px 3px #00000015;--delete-icon-edge:#ffffffb3;--delete-icon-hover-shadow:0 6px 18px #00000029,0 1px 3px #00000018}html[data-theme=dark]{--delete-icon-ink:#f5f6f8;--delete-icon-bg:#3a3b3fee;--delete-icon-hover-bg:#45464bf5;--delete-icon-shadow:0 5px 16px #0000005e,0 1px 3px #00000042;--delete-icon-edge:#ffffff24;--delete-icon-hover-shadow:0 6px 18px #00000066,0 1px 3px #00000047}

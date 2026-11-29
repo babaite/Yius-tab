@@ -17,7 +17,7 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 - Cached icons render immediately on new tabs and reloads without replaying their entry animation; an unknown secondary source no longer causes the whole icon record to be fetched repeatedly.
 - An icon is pinned permanently as soon as any settings are saved for it, even if it still uses automatic selection and the default scale. Only bookmarks with no saved settings entry continue to choose the best automatic candidate and animate when it changes.
 - Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the appropriate key and mouse guidance for the current platform.
-- Option/Alt + Shift-click empty grid space for batch editing. Click an icon to select it, then use its top-left button or Option/Alt-click the icon for direct deletion.
+- Option/Alt + Shift-click empty grid space to enter delete-feedback mode. Icons shake, and the top-left button or Option/Alt-click deletes one bookmark at a time. Press Escape to exit; multi-selection and a batch-delete button are not provided.
 - Import and export complete configuration, with optional WebDAV automatic sync for bookmarks, artwork, and appearance settings.
 - Settings show sync status, last success time, conflict count, a manual sync action, a connection test, and round-trip latency.
 - Chinese, English, Japanese, and Korean interfaces; extension metadata also includes Traditional Chinese.
@@ -49,7 +49,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.05B.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.06A.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
@@ -63,7 +63,7 @@ pnpm run package
 pnpm run test:e2e
 ```
 
-Vitest unit tests cover pure logic in `core/bookmarks/`, `core/icons/`, `core/config/`, `core/net/`, `core/sync/`, storage failures, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and 100 real batch deletions. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
+Vitest unit tests cover pure logic in `core/bookmarks/`, `core/icons/`, `core/config/`, `core/net/`, `core/sync/`, storage failures, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and single-bookmark deletion. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
 
 ## Origin and acknowledgements
 

@@ -1,12 +1,18 @@
 import {sendRequest} from '../../core/protocol.js';
 let schemeQuery;
+let faviconTransition=0;
 export function updateThemeIcons(){
   if(!schemeQuery){schemeQuery=matchMedia('(prefers-color-scheme: dark)');schemeQuery.addEventListener('change',()=>updateThemeIcons());}
   const override=document.documentElement.dataset.theme;
   const dark=override==='dark'||(override!=='light'&&schemeQuery.matches);
   const link=document.getElementById('tab-favicon');
-  if(link){const next=override==='dark'?link.dataset.dark:override==='light'?link.dataset.light:link.dataset.system||link.dataset.light;
-   if(link.getAttribute('href')!==next){link.type=override==='dark'||override==='light'?'image/png':'image/svg+xml';link.href=next;}}
+  if(link){const next=dark?link.dataset.dark:link.dataset.light;
+   if(link.getAttribute('href')!==next){
+    const token=++faviconTransition;
+    link.type='image/png';
+    link.href=link.dataset.transition;
+    setTimeout(()=>{if(token===faviconTransition)link.href=next;},40);
+   }}
   document.documentElement.dataset.iconTheme=dark?'moon':'earth';
   updateConfirmationContrast();
   if(globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-theme',{dark}).catch(()=>{});
