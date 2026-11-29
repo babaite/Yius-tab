@@ -6,23 +6,21 @@
 .letter{font-size:calc(var(--glyph-size,34px)*var(--scale-factor,1));font-weight:400;line-height:1;color:var(--glyph-color,#fff);pointer-events:none}
 .bookmark-visual{display:flex;align-items:center;flex-direction:column;width:100%;transform-origin:50% 36px}
 .label{display:block;width:var(--grid-cell);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:10px;line-height:20px}
-.delete-bookmark{position:absolute;top:-7px;left:calc((var(--grid-cell) - var(--icon-size))/2 - 7px);z-index:5;display:none;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-circle);corner-shape:round;background:linear-gradient(145deg,#fbfcffeb,#e9eef8d6);color:#66748a;box-shadow:0 3px 10px #33415536,inset 0 0 0 1px #ffffffcf;backdrop-filter:blur(10px) saturate(145%);line-height:1;cursor:pointer;isolation:isolate}
-.delete-bookmark::before{content:"";position:absolute;inset:62% 5% 7%;z-index:-1;border-radius:50%;background:linear-gradient(to bottom,#ffffff30,#aab7ca3d);pointer-events:none}
-.delete-bookmark-glass{position:absolute!important;inset:0;z-index:-1;border-radius:50%;pointer-events:none}
-.delete-bookmark-mark{width:10px;height:2.5px;border-radius:var(--radius-pill);background:currentColor;box-shadow:0 1px 0 #ffffff80}
+.delete-bookmark{position:absolute;top:-7px;left:calc((var(--grid-cell) - var(--icon-size))/2 - 7px);z-index:5;display:none;visibility:hidden;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-circle);corner-shape:round;background-color:var(--delete-icon-bg);color:var(--delete-icon-ink);box-shadow:var(--delete-icon-shadow),inset 0 0 0 1px var(--delete-icon-edge);line-height:1;cursor:pointer;transform-origin:50% 50%;transition:color var(--time-140) ease,background-color var(--time-140) ease,box-shadow var(--time-140) ease}
+.delete-bookmark:hover,.delete-bookmark:focus-visible{background-color:var(--delete-icon-hover-bg);box-shadow:var(--delete-icon-hover-shadow),inset 0 0 0 1px var(--delete-icon-edge)}
+.delete-bookmark-mark{width:10px;height:2.5px;border-radius:var(--radius-pill);background:currentColor}
 .delete-bookmark:focus-visible{outline:2px solid var(--confirm-bg);outline-offset:2px}
-#grid.batch-mode .delete-bookmark{display:grid}
+#grid.batch-mode .delete-bookmark{display:grid;visibility:visible}
 #grid.batch-mode .tile:not(.is-deleting) .bookmark-visual{animation:shake 0.3s ease-in-out infinite;animation-delay:var(--shake-delay,0ms)}
-#grid.batch-mode .tile.is-selected .icon{box-shadow:inset 0 0 0 3px var(--confirm-bg)}
 #grid .tile.is-deleting .bookmark-visual{animation:none;transform:scale(.8);opacity:0;transition:transform var(--time-180) ease,opacity var(--time-180) ease}
-#batch-bar{position:fixed;left:50%;bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));z-index:40;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:min(560px,calc(100vw - 24px));opacity:0;pointer-events:none;transform:translate(-50%,calc(100% + 32px));transition:opacity var(--time-180) ease,transform var(--time-240) var(--ease-menu)}
-#batch-bar.is-visible{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
-#batch-status:empty{display:none}
-#batch-status{flex:1 1 100%;max-width:none;padding:10px 14px;border:1px solid color-mix(in srgb,var(--danger) 28%,var(--line));border-radius:var(--radius-pill);corner-shape:var(--corner-g2);background:var(--panel);color:var(--danger);font-size:13px;line-height:1.4;text-align:center;box-shadow:0 6px 20px #0002}
-#batch-delete{min-width:220px;min-height:48px;padding:0 22px;border:0;border-radius:var(--radius-pill);corner-shape:var(--corner-g2);background:var(--danger);color:var(--on-danger);font:600 14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;box-shadow:0 8px 28px #0003;cursor:pointer}
-#batch-delete:disabled{opacity:.55;cursor:default}
+#grid.batch-mode.batch-mode-exiting .tile .bookmark-visual{animation:batch-settle var(--time-180) ease-out both!important}
+#grid.batch-mode.batch-mode-exiting .tile .delete-bookmark{pointer-events:none}
+#grid.batch-mode .tile.drag-placeholder .delete-bookmark{visibility:hidden!important}
 @keyframes shake{0%,100%{transform:translateX(0) rotate(-1.2deg)}25%{transform:translateX(1px) rotate(1.2deg)}50%{transform:translateX(0) rotate(-1.2deg)}75%{transform:translateX(-1px) rotate(1.2deg)}}
-.tile.drag-placeholder{visibility:hidden}
+@keyframes batch-settle{from{transform:translateX(0) rotate(-.7deg)}to{transform:none}}
+.tile.drag-placeholder{pointer-events:none}
+.tile.drag-placeholder .bookmark-visual{opacity:0;transform:none;transition:none!important;animation:none!important}
+.drag-delete-ghost .delete-bookmark{display:grid;visibility:visible}
 .drag-ghost{position:fixed;inset:0 auto auto 0;z-index:30;pointer-events:none;cursor:grabbing;will-change:transform}
 .drag-active,.drag-active *{cursor:grabbing!important}
 #preview .icon{width:112px;height:112px;border-radius:var(--radius-preview);corner-shape:var(--corner-g2)}
@@ -30,8 +28,6 @@
 @media(max-width:400px){#grid{column-gap:12px;padding-inline:12px;padding-top:80px}}
 @media(prefers-reduced-motion:reduce){
  #grid.batch-mode .tile:not(.is-deleting) .bookmark-visual{animation:none}
- #grid.batch-mode .tile:not(.is-deleting) .icon{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--danger) 72%,transparent)}
- #batch-bar,#batch-bar.is-visible{transform:translate(-50%,0);transition:opacity var(--time-140) ease}
  #grid .tile.is-deleting .bookmark-visual{transition:opacity var(--time-180) ease;transform:none}
 }
 #grid{contain:layout style}

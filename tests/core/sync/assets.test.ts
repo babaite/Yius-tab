@@ -28,4 +28,20 @@ describe('sync asset ordering',()=>{
   expect(await service.collectGarbage({url:'https://dav.example/file.json'} as any,meta,new Set([referenced]))).toEqual([old]);
   expect(deleted).toHaveLength(1);
  });
+
+ it('throttles garbage collection after a recent attempt',async()=>{
+  const request=vi.fn(async()=>({ok:true,status:204}));
+  const service=createAssetService({api:{storage:{local:{get:async()=>({})}}},request,bytes:async()=>new Uint8Array(),cache:{get:async()=>null,put:async()=>{}},now:()=>100,blobs:new Map(),recentUploads:new Map()});
+  const meta:any={garbage:{['a'.repeat(64)]:1},lastGcAttemptAt:50};
+  expect(await service.collectGarbage({url:'https://dav.example/file.json'} as any,meta,new Set())).toEqual([]);
+  expect(request).not.toHaveBeenCalled();
+ });
+
+ it('skips downloads for assets already known to the remote during a local-only change',async()=>{
+  const asset='a'.repeat(64),request=vi.fn(async()=>new Response('',{status:204})),blob=new Blob(['x'],{type:'image/png'});
+  const service=createAssetService({api:{storage:{local:{get:async()=>({})}}},request:request as any,bytes:async()=>new Uint8Array(),cache:{get:async()=>null,put:async()=>{}},now:()=>100,blobs:new Map([[asset,blob]]),recentUploads:new Map()});
+  const data:any={records:{'https://example.com/':{items:[{asset,bytes:1,mime:'image/png',width:1,height:1}]}},sites:{},order:[],iconTemplate:'https://icons.example/{domain}'};
+  await service.acquireAssets({url:'https://dav.example/file.json'} as any,data,new Set([asset]),{}, {downloadKnown:false});
+  expect(request).not.toHaveBeenCalled();
+ });
 });

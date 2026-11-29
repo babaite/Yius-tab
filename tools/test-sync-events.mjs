@@ -9,7 +9,6 @@ import {
  deleteApprovalId,
  deleteGuardInfo,
  hashEntity,
- logFromSnapshot,
  newULID,
  reconcileChanges
 } from '../core/sync/change-log.js';
@@ -37,16 +36,6 @@ const log=(changes)=>({format:CHANGE_LOG_FORMAT,schema:CHANGE_LOG_SCHEMA,log_id:
 }
 
 {
- const legacyID='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
- const legacyData={sites:{[legacyID]:site},order:[legacyID],iconTemplate:'https://www.google.com/s2/favicons?domain={domain}&sz={size}',records:{}};
- const migrated=await logFromSnapshot(legacyData,{device_id:deviceA,now:1000});
- assert.equal(migrated.format,CHANGE_LOG_FORMAT);
- assert.equal(migrated.changes.length,3);
- assert.equal(migrated.changes.some(change=>change.entity_id===legacyID),false);
- assert.ok(migrated.changes.every(change=>/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/.test(change.entity_id)));
-}
-
-{
  const localPayload={kind:'site',site:{...site,title:'Local title'}};
  const remotePayload={kind:'site',site:{...site,title:'Remote title'}};
  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseEntry.hash,payload:localPayload,device_id:deviceA,created_at:20});
@@ -59,7 +48,7 @@ const log=(changes)=>({format:CHANGE_LOG_FORMAT,schema:CHANGE_LOG_SCHEMA,log_id:
 }
 
 {
- const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:basePayload,device_id:deviceA,created_at:20});
+ const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:{kind:'site',site:{...site,title:'Local branch'}},device_id:deviceA,created_at:20});
  const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:ZERO_HASH,payload:basePayload,device_id:deviceB,created_at:10});
  const result=await reconcileChanges({log:log([remote]),baseEntities:{},localChanges:[local]});
  assert.equal(result.conflicts.length,1);

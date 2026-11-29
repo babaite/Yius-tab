@@ -101,6 +101,9 @@
   "iconActionHint": {
     "message": "; Option/Alt 키를 누르고 클릭하여 아이콘 설정"
   },
+  "batchModeHint": {
+    "message": "일괄 모드: Option/Alt 키를 누르고 클릭하면 한 개만 삭제됩니다. Escape로 종료합니다."
+  },
   "openFailed": {
     "message": "주소를 열 수 없습니다. 북마크의 URL을 확인하세요."
   },
@@ -455,17 +458,29 @@
   "folderMarkerDuplicate": {
     "message": "중복 폴더 마커가 {count}개 발견되었습니다. 북마크를 확인하세요."
   },
-  "deleteSelected": {
-    "message": "선택 항목 삭제 ({count})"
-  },
   "deleteBookmark": {
     "message": "“{title}” 삭제"
   },
-  "deleteRollback": {
-    "message": "{count}개 항목을 삭제하지 못해 그리드로 복원했습니다."
+  "deleteFailed": {
+    "message": "삭제하지 못해 그리드로 복원했습니다."
   },
   "syncNowAction": {
     "message": "지금 동기화"
+  },
+  "syncResetLogId": {
+    "message": "원인: 원격 기록 ID가 변경되었습니다."
+  },
+  "syncResetEmptyLog": {
+    "message": "원인: 원격 변경 기록이 비었습니다."
+  },
+  "syncResetCursorOverrun": {
+    "message": "원인: 로컬 커서가 원격 기록 길이를 초과합니다."
+  },
+  "syncResetPrefixMismatch": {
+    "message": "원인: 원격 기록의 앞부분이 로컬 기준과 다릅니다."
+  },
+  "syncResetLastChangeMismatch": {
+    "message": "원인: 로컬 커서 위치의 원격 변경이 기준과 다릅니다."
   },
   "syncTestConnection": {
     "message": "연결 테스트"

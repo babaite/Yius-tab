@@ -11,12 +11,13 @@ export function createAssetService({api,request,bytes,cache,now,blobs,recentUplo
  let touched=0;
  async function itemRef(item){
   if(!item?.blob)return typeof item?.glyph==='string'&&item.glyph?{glyph:item.glyph.slice(0,8),background:item.background||'transparent',foreground:item.foreground||'#ffffff',...(item.url?{url:item.url,type:item.type||'glyph'}:{})}:null;if(now()-touched>10000){await api.storage.local.get('settings');touched=now();}let blob=item.blob;const mime=await imageMime(blob);if(blob.type!==mime)blob=new Blob([blob],{type:mime});if(blob.size<1||blob.size>12*1024*1024)throw failure('syncTooLarge');
-  const asset=await hashBlob(blob);blobs.set(asset,blob);await cache.put(asset,blob);
+  const asset=await hashBlob(blob);blobs.set(asset,blob);
   return {asset,bytes:blob.size,mime,width:item.width,height:item.height,background:item.background||'transparent',vector:!!item.vector||mime==='image/svg+xml',...(item.url?{url:item.url,type:item.type||'icon',...(item.appName?{appName:item.appName}:{})}:{})};
  }
- async function acquireAssets(config,data,known,meta){
+ async function acquireAssets(config,data,known,meta,{downloadKnown=true}={}){
   const hashes=[...references(data)],descriptors=new Map(Object.values(data.records).flatMap(r=>[...r.items,r.upload,r.thirdParty,r.appStore]).filter(Boolean).map(item=>[item.asset,item]));
-  await parallel(hashes,async hash=>{
+  const downloads=downloadKnown?hashes:hashes.filter(hash=>!known.has(hash));
+  await parallel(downloads,async hash=>{
    try{
     if(!blobs.has(hash)){const cached=await cache.get(hash);if(cached&&await hashBlob(cached)===hash)blobs.set(hash,cached);}
     if(blobs.has(hash))return;
@@ -36,14 +37,15 @@ export function createAssetService({api,request,bytes,cache,now,blobs,recentUplo
    }catch(error){error.stage||='asset-upload';throw error;}
   });
  }
- async function collectGarbage(config,meta,referenced,{retention=30*86400000}={}){
-  const deleted=[];
-  for(const [hash,created]of Object.entries(meta.garbage||{})){
-   if(referenced.has(hash)||now()-created<retention)continue;
+ async function collectGarbage(config,meta,referenced,{retention=30*86400000,batch=20,minInterval=24*60*60000}={}){
+  if(meta.lastGcAttemptAt&&now()-meta.lastGcAttemptAt<minInterval)return [];
+  meta.lastGcAttemptAt=now();
+  const candidates=Object.entries(meta.garbage||{}).filter(([hash,created])=>!referenced.has(hash)&&now()-created>=retention).slice(0,batch),deleted=[];
+  await parallel(candidates,async([hash])=>{
    const response=await request(config,'DELETE',assetURL(config,hash));
    if(![200,204,404].includes(response.status))throw failure('syncAsset','garbage-'+response.status);
    deleted.push(hash);
-  }
+  });
   if(deleted.length){
    const set=new Set(deleted);meta.garbage=Object.fromEntries(Object.entries(meta.garbage||{}).filter(([hash])=>!set.has(hash)));meta.assets=(meta.assets||[]).filter(hash=>!set.has(hash));
   }

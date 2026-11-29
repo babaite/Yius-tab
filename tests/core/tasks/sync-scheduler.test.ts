@@ -1,5 +1,5 @@
 import {describe,expect,it,vi} from 'vitest';
-import {createSyncScheduler} from '../../../core/tasks/sync-scheduler.js';
+import {createSyncScheduler,SYNC_DEBOUNCE_MS,SYNC_RECHECK_DELAY_MS} from '../../../core/tasks/sync-scheduler.js';
 
 function api(){
  const data:any={settings:{cloud:{enabled:true}},syncState:{dirty:true},syncStatus:{}};
@@ -15,5 +15,33 @@ describe('sync scheduler',()=>{
   const two=scheduler.execute({resolution:'local'});release();await Promise.all([one,two]);
   expect(engine.run).toHaveBeenCalledTimes(2);
   expect(calls[1].resolution).toBe('local');
+ });
+
+ it('debounces repeated icon-change events into one scheduled run',async()=>{
+  vi.useFakeTimers();
+  try{
+   const run=vi.fn(async()=>{}),scheduler=createSyncScheduler({engine:{dirty:()=>true,run} as any,api:api() as any});
+   await scheduler.queue();await scheduler.queue();await scheduler.queue();
+   await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS-1);
+   expect(run).not.toHaveBeenCalled();
+   await vi.advanceTimersByTimeAsync(1);
+   expect(run).toHaveBeenCalledOnce();
+  }finally{vi.useRealTimers();}
+ });
+
+ it('rechecks a pending post-write state after 250ms instead of 30 seconds',async()=>{
+  vi.useFakeTimers();
+  try{
+   const mock=api(),run=vi.fn(async()=>{});
+   mock.data.syncState.dirty=true;
+   mock.data.syncStatus={state:'pending',errorKey:null,retryAt:Date.now()+SYNC_RECHECK_DELAY_MS};
+   const scheduler=createSyncScheduler({engine:{dirty:()=>true,run} as any,api:mock as any});
+   await scheduler.execute();
+   expect(run).toHaveBeenCalledOnce();
+   await vi.advanceTimersByTimeAsync(SYNC_RECHECK_DELAY_MS-1);
+   expect(run).toHaveBeenCalledOnce();
+   await vi.advanceTimersByTimeAsync(1);
+   expect(run).toHaveBeenCalledTimes(2);
+  }finally{vi.useRealTimers();}
  });
 });

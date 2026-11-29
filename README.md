@@ -17,7 +17,7 @@
 - 已缓存图标在新标签页和刷新后直接呈现，不重复播放加载淡入；单个次要候选源超时也不会导致整组图标反复重拉。
 - 只要某个图标保存过设置就会永久锁定，即使仍选择“质量最佳”和默认缩放，也不会再后台请求或替换；只有从未保存过设置的自动图标会继续择优并播放切换动画。
 - Option / Alt 点击网站图标调整外观；Option / Alt 点击空白区域打开扩展设置。首次安装的空白页面会显示对应设备的按键与鼠标图标指引。
-- Option / Alt + Shift 点击网格空白处进入批量整理模式；点击图标选择，点击左上角圆点或按 Option / Alt 点击图标直接删除。
+- Option / Alt + Shift 点击网格空白处进入删除提示模式，图标会抖动；点击左上角圆点或按 Option / Alt 点击图标可删除单个网站。按 Escape 退出，不提供多选或批量删除按钮。
 - 完整配置导入、导出与可选 WebDAV 自动同步，包含书签、图标与外观设置。
 - 设置页显示同步状态、上次成功时间、冲突数量和手动同步入口，并提供连接测试与往返延迟。
 - 中文、英语、日语、韩语界面，扩展元数据另含繁体中文。
@@ -49,7 +49,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yius-tab-1.05B.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+构建结果位于 `dist/Yius-tab-1.06A.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
 
 ## 测试
 
@@ -63,7 +63,7 @@ pnpm run package
 pnpm run test:e2e
 ```
 
-单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/icons/`、`core/config/`、`core/net/`、`core/sync/`、存储异常和窗口化布局计算。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证 500 条书签的虚拟 DOM、设置持久化和 100 条真实批量删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/icons/`、`core/config/`、`core/net/`、`core/sync/`、存储异常和窗口化布局计算。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证 500 条书签的虚拟 DOM、设置持久化和单网站删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ## 来源与致谢
 
