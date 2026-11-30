@@ -12,13 +12,13 @@
     "message": "同步诊断"
   },
   "syncRecover": {
-    "message": "从云端恢复网站与图标"
+    "message": "从网盘找回网站和图标"
   },
   "syncEmptyGuard": {
-    "message": "已阻止空配置覆盖。请使用“从云端恢复网站与图标”。"
+    "message": "网站列表是空的。为了避免把网盘里的网站删掉，已经停止上传。请先找回网站或从网盘重新下载。"
   },
   "syncNoRecovery": {
-    "message": "云端当前版本和保留的上一版都没有网站，请从云盘历史版本恢复配置文件。"
+    "message": "网盘里的现在版本和上一版都没有网站。请到网盘的历史版本里找回备份。"
   },
   "appStore": {
     "message": "Apple App Store"
@@ -36,10 +36,10 @@
     "message": "美区"
   },
   "noWebsiteIcon": {
-    "message": "未找到可用的网站图标"
+    "message": "这个网站没有找到能用的图标。"
   },
   "noAppStoreIcon": {
-    "message": "没有找到匹配的 App Store 应用"
+    "message": "没有找到能用的 App Store 图标。"
   },
   "iconSettings": {
     "message": "图标设置"
@@ -105,10 +105,10 @@
     "message": "批量模式：Option 或 Alt 点击图标删除单个网站；按 Escape 退出。"
   },
   "openFailed": {
-    "message": "无法打开此地址，请在书签管理器中检查网址。"
+    "message": "这个网站打不开。请检查书签里填写的网址。"
   },
   "orderFailed": {
-    "message": "排序保存失败，请重试。"
+    "message": "新顺序没有保存成功，请再试一次。"
   },
   "missingFolder": {
     "message": "请在 Chrome 书签中创建「New tab」文件夹，并把网站收藏到其中。"
@@ -117,7 +117,7 @@
     "message": "在浏览器书签管理器中，将网站添加到「其他书签 → Yiu's tab」文件夹，即可显示在这里。文件夹可以移动或改名，请保留其中的 ID 识别书签。"
   },
   "bookmarksFailed": {
-    "message": "读取书签失败，请重新打开新标签页。"
+    "message": "读不到书签，请关掉新标签页再打开。"
   },
   "candidateIcon": {
     "message": "网站图标"
@@ -132,37 +132,37 @@
     "message": "正在获取图标"
   },
   "fetchFailed": {
-    "message": "获取失败，请稍后重试。"
+    "message": "图标没有加载成功，请稍后再试。"
   },
   "noThirdPartyIcon": {
-    "message": "第三方来源未找到高清图标"
+    "message": "这个来源没有找到能用的图标。"
   },
   "imageLoaded": {
     "message": "图片已载入，保存后应用。"
   },
   "saveFailed": {
-    "message": "保存失败，请重试。"
+    "message": "设置没有保存成功，请再试一次。"
   },
   "extensionOnly": {
-    "message": "请将本文件夹作为 Chrome 扩展加载后，打开新标签页。"
+    "message": "请先把 Yiu's tab 作为扩展加载，再打开新标签页。"
   },
   "fileTooLarge": {
-    "message": "文件过大"
+    "message": "这个文件太大，请换一个小一点的文件。"
   },
   "emptyResponse": {
-    "message": "空响应"
+    "message": "图标网站没有返回图片，请换个来源试试。"
   },
   "imageTooLarge": {
-    "message": "图片不能超过 {max} MB"
+    "message": "图片不能超过 {max} MB，请换一张小一点的图片。"
   },
   "imageTimeout": {
-    "message": "图片加载超时"
+    "message": "图片加载太慢，请稍后再试。"
   },
   "imageUnreadable": {
-    "message": "无法读取图片"
+    "message": "这张图片打不开，请换一张图片。"
   },
   "httpError": {
-    "message": "服务器返回 HTTP {code}"
+    "message": "图标网站暂时出错，请稍后再试。"
   },
   "svLabel": {
     "message": "饱和度和明度"
@@ -255,19 +255,19 @@
     "message": "正在处理…"
   },
   "operationFailed": {
-    "message": "操作失败：{detail}"
+    "message": "这次操作没有完成，请再试一次。"
   },
   "invalidBackup": {
-    "message": "配置文件格式无效，或图片数据不完整。"
+    "message": "这个文件不能用作配置备份，请选择 Yiu's tab 导出的文件。"
   },
   "backupTooLarge": {
-    "message": "配置文件不能超过 64 MB。"
+    "message": "配置文件太大，不能超过 64 MB。"
   },
   "invalidTemplate": {
-    "message": "接口需使用 HTTP(S)，并包含 {domain} 或 {url} 占位符。"
+    "message": "请填写带 {domain} 或 {url} 的图片网站地址。"
   },
   "invalidCloudURL": {
-    "message": "请输入 HTTPS 云端文件完整地址，不要在地址中写入账号密码。"
+    "message": "请填写完整的 HTTPS 网盘文件地址，不要把账号和密码写在地址里。"
   },
   "cloudSettings": {
     "message": "云同步接口"
@@ -354,7 +354,7 @@
     "message": "保留云端"
   },
   "syncConflictHint": {
-    "message": "同一项在两台设备上被修改。其他变化已保留，请选择冲突项使用的版本。"
+    "message": "同一项在这台电脑和网盘里都改过了，请选择要保留的一边。"
   },
   "syncDisabled": {
     "message": "自动同步未开启"
@@ -372,49 +372,49 @@
     "message": "本机修改已保存，等待同步"
   },
   "syncConflict": {
-    "message": "发现冲突，请选择保留的版本"
+    "message": "同一项在这台电脑和网盘里都改过了，请选择要保留的一边。"
   },
   "syncOffline": {
-    "message": "网络暂时不可用，本机修改已保留，将自动重试。"
+    "message": "现在没有网络。电脑里的修改已经保存，联网后会自动再试。"
   },
   "syncAuth": {
-    "message": "认证或访问权限失败，请检查账号和应用密码。"
+    "message": "网盘账号或应用密码不对，请重新填写。"
   },
   "syncUnsupported": {
-    "message": "云端版本校验未通过（ETag 或条件写入不兼容），已保留本地配置。"
+    "message": "这个网盘不能安全保存同步文件，请换一个支持在线修改的网盘。"
   },
   "syncFolder": {
-    "message": "无法创建图标目录，请确认云端文件的上级目录存在且允许写入。"
+    "message": "网盘里没有可以写入的文件夹，请检查同步地址。"
   },
   "syncInvalidData": {
-    "message": "云端配置格式不兼容或图片校验失败。原文件不会被覆盖。"
+    "message": "网盘里的同步文件不完整或已经损坏。原文件不会被覆盖。"
   },
   "syncTooLarge": {
-    "message": "配置或图片超过同步大小限制。"
+    "message": "要同步的内容太大，请减少高清图片后再试。"
   },
   "syncRemember": {
-    "message": "后台同步需要在本机保存账号和应用密码。"
+    "message": "自动同步需要把网盘账号和应用密码保存在这台电脑上。"
   },
   "syncHTTP": {
-    "message": "云服务暂时无法完成请求，将自动重试。"
+    "message": "网盘暂时没有完成操作，请稍后再试。"
   },
   "syncAsset": {
-    "message": "部分图标暂时无法下载，本机配置保持不变，将自动重试。"
+    "message": "有些图标没有下载成功。电脑里的内容不会变，稍后会自动再试。"
   },
   "syncBusy": {
-    "message": "云端正在整理文件，将稍后自动重试。"
+    "message": "网盘正在整理文件，请稍后再试。"
   },
   "syncRace": {
-    "message": "另一台设备刚刚更新，将重新检查并合并。"
+    "message": "另一台设备刚刚改过，请稍等系统重新检查。"
   },
   "syncLocalChanged": {
-    "message": "正在保存新修改，将稍后同步。"
+    "message": "你刚刚又改了内容，系统会稍后再保存。"
   },
   "syncFailed": {
-    "message": "同步暂时未完成，本机修改已保留。"
+    "message": "这次没有同步完成，电脑里的内容还在。"
   },
   "syncIncompleteApply": {
-    "message": "本地应用未完成，已保存恢复日志，将自动重试。"
+    "message": "电脑上的设置还没保存完整，系统会再试一次。"
   },
   "syncLastTime": {
     "message": "最近同步：{time}"
@@ -423,28 +423,28 @@
     "message": "测试页不连接云服务，请在扩展中配置自动同步。"
   },
   "syncFormat": {
-    "message": "云端已有不兼容格式的文件，请改用新的空白配置文件地址，原文件不会被覆盖。"
+    "message": "网盘里的文件不是 Yiu's tab 的同步文件。请换一个新的空文件地址。"
   },
   "noticeSyncing": {
     "message": "云同步中"
   },
   "noticeOffline": {
-    "message": "无网络连接"
+    "message": "现在没有网络"
   },
   "noticeFailed": {
-    "message": "云同步失败"
+    "message": "网盘同步没有完成"
   },
   "noticeError": {
-    "message": "云同步出错"
+    "message": "网盘同步出了问题"
   },
   "noticeLocalRetry": {
-    "message": "已保留本地配置，将自动重试。"
+    "message": "电脑里的内容还在，系统会自动再试。"
   },
   "noticeUsingLocal": {
-    "message": "已使用本地配置，请在设置中检查同步。"
+    "message": "正在使用电脑里的内容，请检查网盘连接。"
   },
   "syncNetworkFailure": {
-    "message": "无法连接云服务，本机修改已保留，将自动重试。"
+    "message": "连不上网盘。电脑里的修改已经保存，稍后会自动再试。"
   },
   "shortcutCanvas": {
     "message": "点击空白处打开设置"
@@ -456,63 +456,66 @@
     "message": "下载同步诊断"
   },
   "folderMarkerDuplicate": {
-    "message": "检测到 {count} 个重复标记，请检查书签。"
+    "message": "有 {count} 个相同的网站文件夹标记，请检查书签。"
   },
   "deleteBookmark": {
     "message": "删除「{title}」"
   },
   "deleteFailed": {
-    "message": "删除失败，已恢复到网格。"
+    "message": "网站没有删掉，已经放回原来的位置。"
   },
   "syncNowAction": {
     "message": "立即同步"
   },
   "syncResetLogId": {
-    "message": "原因：远端日志 ID 已变化。"
+    "message": "网盘里的同步文件已经换过。"
   },
   "syncResetEmptyLog": {
-    "message": "原因：远端变更记录变为空。"
+    "message": "网盘里的同步记录变空了。"
   },
   "syncResetCursorOverrun": {
-    "message": "原因：本地游标超出远端记录长度。"
+    "message": "网盘里的记录比这台电脑少。"
   },
   "syncResetPrefixMismatch": {
-    "message": "原因：远端历史前缀与本地基线不再一致。"
+    "message": "网盘里的记录被改过了。"
   },
   "syncResetLastChangeMismatch": {
-    "message": "原因：远端游标末条记录与本地基线不再一致。"
+    "message": "网盘里最后一条记录变了。"
   },
   "syncTestConnection": {
-    "message": "测试连接"
+    "message": "检查网盘连接"
   },
   "syncTesting": {
-    "message": "正在测试连接…"
+    "message": "正在检查网盘连接…"
   },
   "syncReachable": {
-    "message": "连接可用"
+    "message": "网盘连接正常"
   },
   "syncUnreachable": {
-    "message": "无法连接"
+    "message": "连不上网盘"
   },
   "syncLatency": {
-    "message": "往返延迟：{ms} ms"
+    "message": "检查用了 {ms} 毫秒"
   },
   "syncConflictCount": {
-    "message": "冲突待处理：{count}"
+    "message": "有 {count} 项需要你选择"
   },
   "syncDeleteGuard": {
-    "message": "本轮待删除 {count} 项，超过安全上限 {limit} 项。"
+    "message": "这次要删除 {count} 个网站，超过安全数量 {limit} 个。请确认后再继续。"
   },
   "syncConfirmDelete": {
     "message": "确认删除并继续"
   },
   "syncRemoteMissing": {
-    "message": "云端同步文件突然不可见，已阻止本地删除。"
+    "message": "网盘里的同步文件突然找不到了，所以没有删除电脑上的内容。"
   },
   "syncIncompleteListing": {
-    "message": "云端 PROPFIND 返回空列表或不完整响应，已停止同步。"
+    "message": "网盘没有返回完整的文件列表，所以先停止同步。"
   },
   "syncRemoteReset": {
-    "message": "云端变更记录载体被重置或缩短，已阻止覆盖本地数据。"
+    "message": "网盘里的同步记录和这台电脑对不上。为了不覆盖数据，已经暂停同步。"
+  },
+  "syncRecoveryCount": {
+    "message": "请选择保留这台电脑或网盘里的内容。"
   }
 }

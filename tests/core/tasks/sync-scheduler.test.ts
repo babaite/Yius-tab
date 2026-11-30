@@ -29,6 +29,20 @@ describe('sync scheduler',()=>{
   }finally{vi.useRealTimers();}
  });
 
+ it('waits for the last queued change before starting one follow-up run',async()=>{
+  vi.useFakeTimers();
+  try{
+   let release:()=>void=()=>{};const first=new Promise<void>(resolve=>{release=resolve;}),run=vi.fn(async()=>{if(run.mock.calls.length===1)await first;}),scheduler=createSyncScheduler({engine:{dirty:()=>true,run} as any,api:api() as any});
+   const active=scheduler.execute({force:true});
+   await Promise.resolve();
+   await scheduler.queue();await scheduler.queue();
+   release();
+   await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS+1);
+   await active;
+   expect(run).toHaveBeenCalledTimes(2);
+  }finally{vi.useRealTimers();}
+ });
+
  it('rechecks a pending post-write state after 250ms instead of 30 seconds',async()=>{
   vi.useFakeTimers();
   try{

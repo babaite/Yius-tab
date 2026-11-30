@@ -180,7 +180,7 @@ describe('Yius-tab extension',()=>{
   const errors:string[]=[],warnings:string[]=[];
   page.on('pageerror',error=>errors.push(error.message));
   page.on('console',message=>{if(message.type()==='warning')warnings.push(message.text());});
-  await page.route('https://itunes.apple.com/**',route=>route.fulfill({status:200,contentType:'application/json',body:'{"results":[]}'}));
+  await page.route('https://itunes.apple.com/**',async route=>{await new Promise(resolve=>setTimeout(resolve,120));await route.fulfill({status:200,contentType:'application/json',body:'{"results":[]}'});});
   await page.goto(extensionURL('newtab/index.html'));
   await expect.poll(()=>page.locator('.tile').count()).toBe(1);
   await page.locator('.tile').click({modifiers:['Alt']});
@@ -188,6 +188,8 @@ describe('Yius-tab extension',()=>{
   await page.locator('#source-trigger').click();
   await expect.poll(()=>page.locator('#source-menu').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
   await page.locator('#source-menu [data-source="app-store"]').click();
+  await expect.poll(()=>page.locator('#source-menu [data-source="app-store"]').evaluate(element=>element.classList.contains('is-loading'))).toBe(true);
+  expect(await page.locator('#source-submenu .source-empty.is-loading').count()).toBe(0);
   await expect.poll(()=>page.locator('#source-submenu .source-empty').textContent()).toContain('App Store');
   expect(warnings.filter(message=>message.includes('Yius-tab icon candidate discovery failed'))).toEqual([]);
   await page.keyboard.press('Escape');
@@ -220,13 +222,17 @@ describe('Yius-tab extension',()=>{
    lastSynced:Date.now(),
    connectionTest:{reachable:true,latencyMs:90}
   }}));
-  await expect.poll(()=>page.locator('#sync-status').textContent()).toContain('[test-diagnostic-code]');
+  await expect.poll(()=>page.locator('#sync-status').textContent()).toContain('网盘里的同步记录和这台电脑对不上');
+  expect(await page.locator('#sync-status').textContent()).not.toContain('test-diagnostic-code');
+  await expect.poll(()=>page.locator('#sync-conflicts').evaluate(element=>getComputedStyle(element).display)).not.toBe('none');
+  expect(await page.locator('#sync-local').textContent()).toBe('保留本地');
+  expect(await page.locator('#sync-remote').textContent()).toBe('保留云端');
   for(const viewport of [{width:900,height:700},{width:390,height:844}]){
    await page.setViewportSize(viewport);
    const layout=await page.locator('#cloud-status-card .sync-activity-row > .actions').evaluate(element=>{
     const buttons=[...element.querySelectorAll('button')].map(button=>button.getBoundingClientRect());
     const feedback=document.getElementById('sync-feedback')!,status=document.getElementById('sync-status')!.getBoundingClientRect(),time=document.getElementById('sync-time')!.getBoundingClientRect(),test=document.getElementById('sync-test-result')!.getBoundingClientRect();
-    return {container:element.getBoundingClientRect().toJSON(),buttons:buttons.map(rect=>rect.toJSON()),feedback:{scrollHeight:feedback.scrollHeight,clientHeight:feedback.clientHeight},status,time,test};
+    return {container:element.getBoundingClientRect().toJSON(),card:document.getElementById('cloud-status-card')!.getBoundingClientRect().toJSON(),buttons:buttons.map(rect=>rect.toJSON()),feedback:{scrollHeight:feedback.scrollHeight,clientHeight:feedback.clientHeight},status,time,test};
    });
    expect(layout.buttons).toHaveLength(2);
    for(const rect of layout.buttons){
@@ -235,6 +241,7 @@ describe('Yius-tab extension',()=>{
     expect(rect.left).toBeGreaterThanOrEqual(layout.container.left-0.5);
    }
    expect(layout.buttons[1].left).toBeGreaterThanOrEqual(layout.buttons[0].right);
+   expect(layout.status.width).toBeGreaterThan(layout.card.width-64);
    expect(layout.status.bottom).toBeLessThanOrEqual(layout.time.top+0.5);
    expect(layout.time.bottom).toBeLessThanOrEqual(layout.test.top+0.5);
    expect(layout.feedback.scrollHeight).toBeLessThanOrEqual(layout.feedback.clientHeight+1);

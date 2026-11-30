@@ -58,6 +58,20 @@ describe('change-log invariants',()=>{
   expect(result.outgoing).toHaveLength(0);
  });
 
+ it('resolves a conflict with the selected local or remote side',async()=>{
+  const localPayload={kind:'site',site:{...baseSite,title:'Local title'}};
+  const remotePayload={kind:'site',site:{...baseSite,title:'Remote title'}};
+  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:localPayload,device_id:deviceA,created_at:20});
+  const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:remotePayload,device_id:deviceB,created_at:10});
+  const common={log:log([initial,remote]),baseEntities:{[siteId]:{entity_id:siteId,operation:'upsert',payload:basePayload,hash:baseHash}},localChanges:[local],remoteCursor:1};
+  const keepLocal=await reconcileChanges({...common,resolution:'local'} as any);
+  expect(keepLocal.conflicts).toHaveLength(0);
+  expect(keepLocal.outgoing[0].payload.site.title).toBe('Local title');
+  const keepRemote=await reconcileChanges({...common,resolution:'remote'} as any);
+  expect(keepRemote.conflicts).toHaveLength(0);
+  expect(keepRemote.outgoing).toHaveLength(0);
+ });
+
  it('adopts a divergent remote branch when its final payload is identical to local',async()=>{
   const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:ZERO_HASH,payload:basePayload,device_id:deviceB,created_at:20});
   const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:basePayload,device_id:deviceA,created_at:21});

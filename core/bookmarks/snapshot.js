@@ -18,7 +18,7 @@ export function createBookmarkSnapshot({api,readRecords,itemRef}){
   if(!meta.base&&!saved.order?.length&&remote?.order)data.order=[...remote.order.filter(id=>data.sites[id]),...data.order.filter(id=>!remote.order.includes(id))];
   data.iconTemplate=saved.settings?.iconTemplate||(!meta.base?remote?.iconTemplate:null)||DEFAULT_ICON_TEMPLATE;
   const urls=new Set(sites.map(site=>site.url)),storedUrls=new Set(),builders=[];
-  for(const {key,value}of await readRecords())if(urls.has(key)){
+  for(const {key,value}of await readRecords())if(urls.has(key)&&value.preview!==true){
    const baseRecord=meta.base?.records?.[key];
    const reusable=baseRecord&&Number(baseRecord.time||0)===Number(value.time||0)&&(baseRecord.items||[]).length===(value.items||[]).length&&Number(baseRecord.algorithm||0)===Number(value.algorithm||0);
    const record={items:reusable?clone(baseRecord.items):(value.items||[]).map(()=>null),time:value.time||0,algorithm:value.algorithm||0};

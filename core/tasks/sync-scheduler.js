@@ -1,8 +1,8 @@
 import {ensureManagedFolder} from '../../sync/folder.js';
-export const SYNC_DEBOUNCE_MS=150;
+export const SYNC_DEBOUNCE_MS=600;
 export const SYNC_RECHECK_DELAY_MS=250;
 export function createSyncScheduler({engine,api}){
- let timer,executing=null,pendingOptions=null,pendingQueue=false;
+ let timer,executing=null,pendingOptions=null,pendingQueue=false,lastQueueAt=0;
  function mergeOptions(current={},next={}){
   return {...current,...next,force:Boolean(current.force||next.force),recovery:Boolean(current.recovery||next.recovery),resolution:next.resolution??current.resolution,deleteApproval:next.deleteApproval??current.deleteApproval};
  }
@@ -22,11 +22,14 @@ export function createSyncScheduler({engine,api}){
   clearTimeout(timer);timer=null;await api.alarms.clear('yiu-sync-work');
   executing=(async()=>{
    let current=options;
-   do{
+   while(true){
     pendingOptions=null;pendingQueue=false;
     await engine.run(current);
-    current=pendingQueue?{}:pendingOptions;
-   }while(current);
+    if(pendingOptions){current=pendingOptions;pendingOptions=null;continue;}
+    if(!pendingQueue)break;
+    while(Date.now()-lastQueueAt<SYNC_DEBOUNCE_MS)await new Promise(resolve=>setTimeout(resolve,Math.max(1,SYNC_DEBOUNCE_MS-(Date.now()-lastQueueAt))));
+    pendingQueue=false;current={};
+   }
    await scheduleRetry();
   })();
   try{return await executing;}finally{executing=null;}
@@ -35,6 +38,7 @@ export function createSyncScheduler({engine,api}){
   if(!engine.dirty())return;
   const saved=await api.storage.local.get(['settings','syncState']);
   if(!saved.settings?.cloud?.enabled)return;
+  lastQueueAt=Date.now();
   await api.storage.local.set({syncState:{...saved.syncState,dirty:true,dirtySince:saved.syncState?.dirtySince||Date.now()},...(notify?{syncStatus:await pendingNotice()}:{})});
   if(executing){pendingQueue=true;return;}
   clearTimeout(timer);timer=setTimeout(()=>execute(),SYNC_DEBOUNCE_MS);

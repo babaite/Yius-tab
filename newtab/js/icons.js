@@ -1,7 +1,8 @@
-import {dbCached,dbStore,dbReadRecords,dbWriteRecords} from './icon-db.js';
+import {dbCached,dbStore,dbCommit,dbReadRecords,dbWriteRecords} from './icon-db.js';
 export {dbReadMiss,dbStoreMiss,dbPruneMisses} from '../../core/storage/icon-records.js';
 export async function cached(key){return dbCached(key);}
 export async function store(key,value){return dbStore(key,value);}
+export async function commit(key,value){return dbCommit(key,value);}
 export async function readRecords(){return dbReadRecords();}
 export async function writeRecords(entries){return dbWriteRecords(entries);}
 export {iconDeclarations} from '../../core/icons/metadata.js';

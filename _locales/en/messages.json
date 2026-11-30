@@ -12,13 +12,13 @@
     "message": "Sync diagnostics"
   },
   "syncRecover": {
-    "message": "Restore websites and icons from cloud"
+    "message": "Recover websites and icons from the drive"
   },
   "syncEmptyGuard": {
-    "message": "Empty configuration blocked. Use Restore websites and icons from cloud."
+    "message": "The website list is empty. Uploading stopped so the websites in your drive are not deleted. Find your websites first or download them from the drive."
   },
   "syncNoRecovery": {
-    "message": "Neither the cloud version nor its retained previous version contains websites. Restore a file version from your cloud provider."
+    "message": "Neither the current nor the previous drive version has websites. Restore an older file version from your drive."
   },
   "appStore": {
     "message": "Apple App Store"
@@ -36,10 +36,10 @@
     "message": "US"
   },
   "noWebsiteIcon": {
-    "message": "No website icons were found."
+    "message": "No usable icon was found for this website."
   },
   "noAppStoreIcon": {
-    "message": "No matching App Store app was found."
+    "message": "No usable App Store icon was found."
   },
   "iconSettings": {
     "message": "Icon settings"
@@ -105,10 +105,10 @@
     "message": "Batch mode: Option/Alt-click an icon to delete that single website; press Escape to exit."
   },
   "openFailed": {
-    "message": "Could not open this address. Check the URL in your bookmarks."
+    "message": "This website cannot be opened. Check the address in the bookmark."
   },
   "orderFailed": {
-    "message": "Could not save the order. Please try again."
+    "message": "The new order was not saved. Try again."
   },
   "missingFolder": {
     "message": "Create a “New tab” folder in Chrome bookmarks and add websites to it."
@@ -117,7 +117,7 @@
     "message": "In the browser bookmark manager, add websites to Other bookmarks → Yiu's tab. You can move or rename the folder; keep its ID bookmark."
   },
   "bookmarksFailed": {
-    "message": "Could not read bookmarks. Open a new tab and try again."
+    "message": "Bookmarks could not be read. Close this new tab and open it again."
   },
   "candidateIcon": {
     "message": "Website icon"
@@ -132,37 +132,37 @@
     "message": "Loading icon"
   },
   "fetchFailed": {
-    "message": "Could not load the icon. Please try again later."
+    "message": "The icon did not load. Try again later."
   },
   "noThirdPartyIcon": {
-    "message": "No high-resolution icon was found by the third-party source."
+    "message": "No usable icon was found from this source."
   },
   "imageLoaded": {
     "message": "Image loaded. Save to apply."
   },
   "saveFailed": {
-    "message": "Could not save changes. Please try again."
+    "message": "The settings were not saved. Try again."
   },
   "extensionOnly": {
-    "message": "Load this folder as a Chrome extension, then open a new tab."
+    "message": "Load Yiu's tab as an extension first, then open a new tab."
   },
   "fileTooLarge": {
-    "message": "The file is too large."
+    "message": "This file is too large. Choose a smaller file."
   },
   "emptyResponse": {
-    "message": "The server returned an empty response."
+    "message": "The icon website did not return an image. Try another source."
   },
   "imageTooLarge": {
-    "message": "Images must be {max} MB or smaller."
+    "message": "The image must be smaller than {max} MB. Choose a smaller image."
   },
   "imageTimeout": {
-    "message": "The image took too long to load."
+    "message": "The image took too long to load. Try again later."
   },
   "imageUnreadable": {
-    "message": "This image could not be read."
+    "message": "This image cannot be opened. Choose another image."
   },
   "httpError": {
-    "message": "The server returned HTTP {code}."
+    "message": "The icon website had a problem. Try again later."
   },
   "svLabel": {
     "message": "Saturation and brightness"
@@ -255,19 +255,19 @@
     "message": "Working…"
   },
   "operationFailed": {
-    "message": "Operation failed: {detail}"
+    "message": "The action did not finish. Try again."
   },
   "invalidBackup": {
-    "message": "Invalid configuration file or incomplete image data."
+    "message": "This file is not a usable backup. Choose a file exported by Yiu's tab."
   },
   "backupTooLarge": {
-    "message": "Configuration files must be smaller than 64 MB."
+    "message": "The backup file is too large. It must be smaller than 64 MB."
   },
   "invalidTemplate": {
-    "message": "Use an HTTP(S) interface with a domain or URL placeholder."
+    "message": "Enter an image website address containing {domain} or {url}."
   },
   "invalidCloudURL": {
-    "message": "Enter the full HTTPS cloud file URL without embedded credentials."
+    "message": "Enter the full HTTPS drive file address. Do not put your account or password in the address."
   },
   "cloudSettings": {
     "message": "Cloud sync interface"
@@ -354,7 +354,7 @@
     "message": "Use cloud"
   },
   "syncConflictHint": {
-    "message": "The same item changed on two devices. Other changes are preserved. Choose which values to keep for conflicts."
+    "message": "The same item changed on this computer and in the drive. Choose the side to keep."
   },
   "syncDisabled": {
     "message": "Automatic sync is off"
@@ -372,49 +372,49 @@
     "message": "Changes saved locally; waiting to sync"
   },
   "syncConflict": {
-    "message": "Conflicting changes need your choice"
+    "message": "The same item changed on this computer and in the drive. Choose the side to keep."
   },
   "syncOffline": {
-    "message": "Network unavailable. Local changes are kept and will retry automatically."
+    "message": "There is no network connection. Your changes are saved on this computer and will retry when you are online."
   },
   "syncAuth": {
-    "message": "Authentication or access failed. Check the account and app password."
+    "message": "The drive account or app password is incorrect. Enter it again."
   },
   "syncUnsupported": {
-    "message": "Cloud version checks failed (ETag or conditional writes). Local settings are retained."
+    "message": "This drive cannot save sync files safely. Use a drive that supports safe online changes."
   },
   "syncFolder": {
-    "message": "Cannot create the icon directory. Make sure the parent folder exists and is writable."
+    "message": "There is no writable folder in the drive. Check the sync address."
   },
   "syncInvalidData": {
-    "message": "Cloud data is incompatible or failed image verification. The original file will not be overwritten."
+    "message": "The sync file in the drive is incomplete or damaged. The original file will not be overwritten."
   },
   "syncTooLarge": {
-    "message": "Configuration or images exceed the sync size limit."
+    "message": "There is too much to sync. Remove some high-resolution images and try again."
   },
   "syncRemember": {
-    "message": "Background sync needs credentials saved on this device."
+    "message": "Automatic sync needs the drive account and app password saved on this computer."
   },
   "syncHTTP": {
-    "message": "The cloud service could not complete the request. Retrying automatically."
+    "message": "The drive did not finish the action. Try again later."
   },
   "syncAsset": {
-    "message": "Some icons could not be downloaded. Local configuration is unchanged; retrying automatically."
+    "message": "Some icons did not download. Your computer data will not change, and it will retry later."
   },
   "syncBusy": {
-    "message": "Cloud maintenance is running. Retrying shortly."
+    "message": "The drive is busy organizing files. Try again later."
   },
   "syncRace": {
-    "message": "Another device just updated the cloud. Checking and merging again."
+    "message": "Another device just made a change. Wait while it checks again."
   },
   "syncLocalChanged": {
-    "message": "New changes are being saved. Syncing shortly."
+    "message": "You made another change. It will be saved shortly."
   },
   "syncFailed": {
-    "message": "Sync is incomplete. Local changes are preserved."
+    "message": "Sync did not finish. Your computer data is still safe."
   },
   "syncIncompleteApply": {
-    "message": "Local changes were not fully applied. A recovery journal was saved for automatic retry."
+    "message": "The settings on this computer were not fully saved. It will try again."
   },
   "syncLastTime": {
     "message": "Last synced: {time}"
@@ -423,7 +423,7 @@
     "message": "This preview does not connect to the cloud. Configure sync in the extension."
   },
   "syncFormat": {
-    "message": "The cloud file uses an incompatible format. Choose a new empty configuration file URL; the original file is preserved."
+    "message": "The file in the drive is not a Yiu's tab sync file. Use a new empty file address."
   },
   "noticeSyncing": {
     "message": "Syncing to cloud"
@@ -432,19 +432,19 @@
     "message": "No network connection"
   },
   "noticeFailed": {
-    "message": "Cloud sync failed"
+    "message": "Drive sync did not finish"
   },
   "noticeError": {
-    "message": "Cloud sync error"
+    "message": "Drive sync had a problem"
   },
   "noticeLocalRetry": {
-    "message": "Local settings are kept. Retrying automatically."
+    "message": "Your computer data is safe. It will try again automatically."
   },
   "noticeUsingLocal": {
-    "message": "Using local settings. Check sync in settings."
+    "message": "Using the content on this computer. Check the drive connection."
   },
   "syncNetworkFailure": {
-    "message": "Cannot reach the cloud service. Local changes are kept; retrying automatically."
+    "message": "Cannot reach the drive. Your changes are saved and it will retry later."
   },
   "shortcutCanvas": {
     "message": "Click empty space to open settings"
@@ -456,63 +456,66 @@
     "message": "Download sync diagnostics"
   },
   "folderMarkerDuplicate": {
-    "message": "Detected {count} duplicate folder markers. Please check your bookmarks."
+    "message": "There are {count} duplicate bookmark folder markers. Check your bookmarks."
   },
   "deleteBookmark": {
     "message": "Delete “{title}”"
   },
   "deleteFailed": {
-    "message": "Could not delete the bookmark. It was restored to the grid."
+    "message": "The website was not deleted and was put back."
   },
   "syncNowAction": {
     "message": "Sync now"
   },
   "syncResetLogId": {
-    "message": "Reason: the remote log ID changed."
+    "message": "The sync file in the drive was replaced."
   },
   "syncResetEmptyLog": {
-    "message": "Reason: the remote change log became empty."
+    "message": "The sync history in the drive became empty."
   },
   "syncResetCursorOverrun": {
-    "message": "Reason: the local cursor exceeds the remote log length."
+    "message": "The drive has fewer records than this computer."
   },
   "syncResetPrefixMismatch": {
-    "message": "Reason: the remote history prefix no longer matches the local baseline."
+    "message": "The records in the drive were changed."
   },
   "syncResetLastChangeMismatch": {
-    "message": "Reason: the remote change at the local cursor no longer matches the baseline."
+    "message": "The latest record in the drive changed."
   },
   "syncTestConnection": {
-    "message": "Test connection"
+    "message": "Check drive connection"
   },
   "syncTesting": {
-    "message": "Testing connection…"
+    "message": "Checking the drive connection…"
   },
   "syncReachable": {
-    "message": "Connection available"
+    "message": "Drive connection works"
   },
   "syncUnreachable": {
-    "message": "Connection unavailable"
+    "message": "Cannot reach the drive"
   },
   "syncLatency": {
-    "message": "Round-trip latency: {ms} ms"
+    "message": "The check took {ms} ms"
   },
   "syncConflictCount": {
-    "message": "Pending conflicts: {count}"
+    "message": "{count} items need your choice"
   },
   "syncDeleteGuard": {
-    "message": "This round would delete {count} items, above the {limit}-item safety limit."
+    "message": "This would delete {count} websites, above the safe limit of {limit}. Confirm before continuing."
   },
   "syncConfirmDelete": {
     "message": "Confirm deletes and continue"
   },
   "syncRemoteMissing": {
-    "message": "The cloud change log is unexpectedly missing. Local deletion was blocked."
+    "message": "The sync file in the drive is missing. Nothing was deleted from this computer."
   },
   "syncIncompleteListing": {
-    "message": "The cloud PROPFIND response was empty or incomplete. Sync was stopped."
+    "message": "The drive did not return the full file list, so sync stopped."
   },
   "syncRemoteReset": {
-    "message": "The cloud change log was reset or shortened. Local data was protected."
+    "message": "The sync history in the drive does not match this computer. Sync is paused so your data is not overwritten."
+  },
+  "syncRecoveryCount": {
+    "message": "Choose whether to keep this computer’s content or the drive’s content."
   }
 }

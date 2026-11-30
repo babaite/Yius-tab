@@ -10,7 +10,7 @@ export function parseMessage(message){
  const payload=message.payload;
  if(message.type==='yiu-theme'&&typeof payload.dark!=='boolean')throw new Error('protocolInvalid');
  if(payload.foreground!==undefined&&typeof payload.foreground!=='boolean')throw new Error('protocolInvalid');
- if(message.type==='yiu-sync-resolve'&&!['local','remote'].includes(payload.resolution))throw new Error('protocolInvalid');
+ if(['yiu-sync-resolve','yiu-sync-recover'].includes(message.type)&&!['local','remote'].includes(payload.resolution))throw new Error('protocolInvalid');
  if(message.type==='yiu-sync-confirm-delete'&&payload.approvalId!==undefined&&(typeof payload.approvalId!=='string'||!payload.approvalId))throw new Error('protocolInvalid');
  return {type:message.type,payload,id:message.id};
 }

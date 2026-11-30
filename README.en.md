@@ -17,6 +17,7 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 - Cached icons render immediately on new tabs and reloads without replaying their entry animation; an unknown secondary source no longer causes the whole icon record to be fetched repeatedly.
 - An icon is pinned permanently as soon as any settings are saved for it, even if it still uses automatic selection and the default scale. Only bookmarks with no saved settings entry continue to choose the best automatic candidate and animate when it changes.
 - Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the appropriate key and mouse guidance for the current platform.
+- Icon candidates are previewed locally. An icon record joins cloud sync only after Save is clicked in icon settings and the change is confirmed.
 - Option/Alt + Shift-click empty grid space to enter delete-feedback mode. Icons shake, and the top-left button or Option/Alt-click deletes one bookmark at a time. Press Escape to exit; multi-selection and a batch-delete button are not provided.
 - Import and export complete configuration, with optional WebDAV automatic sync for bookmarks, artwork, and appearance settings.
 - Settings show sync status, last success time, conflict count, a manual sync action, a connection test, and round-trip latency.
@@ -65,7 +66,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.06A.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.07.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
