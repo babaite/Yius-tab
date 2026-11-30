@@ -1,0 +1,33 @@
+<!doctype html>
+<html>
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width,initial-scale=1">
+ <title>Sync status scenario</title>
+ <link rel="stylesheet" href="../../newtab/surfaces.css">
+ <link rel="stylesheet" href="../../newtab/notifications.css">
+ <link rel="stylesheet" href="../../options/index.css">
+ <link rel="stylesheet" href="./lab-frame.css">
+</head>
+<body>
+ <main>
+  <section id="cloud-status-card">
+   <h2 data-i18n="syncActivity"></h2>
+   <div class="actions">
+    <button id="sync-now" data-action type="button"></button>
+    <button id="sync-test" data-action type="button"></button>
+   </div>
+   <div id="sync-feedback">
+    <p id="sync-status" role="status" aria-live="polite"></p>
+    <p id="sync-time" class="subtle"></p>
+    <p id="sync-test-result" class="subtle" role="status"></p>
+   </div>
+   <div id="sync-delete-guard" hidden>
+    <p id="sync-delete-detail"></p>
+    <button id="sync-confirm-delete" data-action type="button" data-i18n="syncConfirmDelete"></button>
+   </div>
+  </section>
+ </main>
+ <script type="module" src="./sync-frame.js"></script>
+</body>
+</html>

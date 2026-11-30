@@ -30,9 +30,12 @@ pnpm run typecheck
 pnpm run test:unit
 pnpm run package
 pnpm run test:e2e
+pnpm run test:lab
 ```
 
 The E2E command opens a headed Chromium window locally. On Linux CI it runs under `xvfb-run`.
+
+Use `pnpm run lab` for the interactive scenario dashboard when changing sync states, conflicts, error copy, fixed card layout, or icon-source loading. `pnpm run test:lab` is the headless visual and interaction gate; its screenshots and report stay under ignored `test-results/`.
 
 ## Test rules
 

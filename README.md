@@ -66,7 +66,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yius-tab-1.07A.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+构建结果位于 `dist/Yius-tab-1.07B.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
 
 ## 测试
 
@@ -78,9 +78,18 @@ pnpm run typecheck
 pnpm run test:unit
 pnpm run package
 pnpm run test:e2e
+pnpm run test:lab
 ```
 
 单元测试使用 Vitest，覆盖 `core/bookmarks/`、`core/icons/`、`core/config/`、`core/net/`、`core/sync/`、存储异常和窗口化布局计算。E2E 使用有头 Playwright Chromium 加载 `dist/extension/`，验证 500 条书签的虚拟 DOM、设置持久化和单网站删除。完整贡献要求见 [CONTRIBUTING.md](CONTRIBUTING.md)。
+
+场景模拟台可快速查看同步状态、冲突按钮、错误文案、固定卡片尺寸和图标加载/候选状态，不需要连接真实网盘：
+
+```sh
+pnpm run lab
+```
+
+`pnpm run test:lab` 会在无头 Chromium 中运行全部场景，并将截图和报告写入 `test-results/scenario-lab/`。
 
 ## 来源与致谢
 

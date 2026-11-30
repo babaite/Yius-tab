@@ -4,12 +4,13 @@ import {runAction} from '../ui/components/action-feedback.js';
 import {sendRequest} from '../core/protocol.js';
 import {installScrollbars} from '../newtab/js/scrollbars.js';
 import {createSyncNotices} from '../newtab/js/notices.js';
+import {createSyncStatusView} from './sync-status-view.js';
 import {t,applyTranslations,language} from '../newtab/js/i18n.js';
 import {DEFAULT_ICON_TEMPLATE,iconURL} from '../newtab/js/settings.js';
 import {makeBackup,prepareBackup,applyBackup,MAX_BACKUP} from './backup.js';
 const $=id=>document.getElementById(id);let pending=null,settings={},savedJSON='',writeQueue=Promise.resolve();const timers={},errorTimers=new Map();
 const syncNoticeUI=createSyncNotices({api:chrome});
-let currentSyncStatus={};
+const syncStatusView=createSyncStatusView({t,setStatusText,language,getSettings:()=>settings});
 applyTranslations();document.title="Yiu's tab · "+t('extensionSettings');
 function status(key,error=false,params={}){$('status').textContent=t(key,params);$('status').dataset.error=String(error);}
 function clearError(id){const input=$(id);input.removeAttribute('aria-invalid');const hint=$(id+'-error');if(hint){hint.classList.remove('is-visible');clearTimeout(errorTimers.get(id));errorTimers.set(id,setTimeout(()=>{if(!hint.classList.contains('is-visible'))hint.textContent='';},140));}}
@@ -48,13 +49,13 @@ $('cancel-import').onclick=()=>{pending=null;$('import-review').hidden=true;stat
 $('apply-import').onclick=()=>busy($('apply-import'),async()=>{if(!pending)return;cancelScheduled();await writeQueue.catch(()=>{});await applyBackup(pending);pending=null;$('import-review').hidden=true;const saved=await chrome.storage.local.get('settings');settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();status('imported');});
 for(const button of document.querySelectorAll('[data-preset]'))button.onclick=()=>busy(button,async()=>{$('icon-template').value=button.dataset.preset==='favicon'?'https://a.favicon.im/{domain}?larger=true':DEFAULT_ICON_TEMPLATE;clearError('icon-template');clearTimeout(timers.icon);return persist('icon');});
 async function requestSync(type,resolution){if(!await flush())return false;if(['yiu-sync-resolve','yiu-sync-recover'].includes(type))syncNoticeUI.arm();const result=await sendRequest(chrome,type,{resolution});if(result)renderSyncStatus(result);return result;}
-function resolveSync(resolution){return requestSync(currentSyncStatus?.errorKey==='syncRemoteReset'?'yiu-sync-recover':'yiu-sync-resolve',resolution);}
-function syncNeedsChoice(value=currentSyncStatus){return value?.errorKey==='syncRemoteReset'||Number(value?.conflictCount||0)>0;}
+function resolveSync(resolution){return requestSync(syncStatusView.current()?.errorKey==='syncRemoteReset'?'yiu-sync-recover':'yiu-sync-resolve',resolution);}
+function syncNeedsChoice(value){return syncStatusView.needsChoice(value);}
 $('sync-now').onclick=()=>busy($('sync-now'),()=>syncNeedsChoice()?resolveSync('local'):requestSync('yiu-sync-now'));
 $('sync-confirm-delete').onclick=()=>busy($('sync-confirm-delete'),async()=>{const saved=await chrome.storage.local.get('syncState');const approvalId=saved.syncState?.deleteGuard?.id;if(!approvalId)return false;const result=await sendRequest(chrome,'yiu-sync-confirm-delete',{approvalId});if(result)renderSyncStatus(result);return result;});
 $('sync-test').onclick=()=>busy($('sync-test'),async()=>{if(syncNeedsChoice())return resolveSync('remote');if(!await flush())return false;status('syncTesting');const result=await sendRequest(chrome,'yiu-sync-test');$('sync-test-result').textContent=t(result.reachable?'syncReachable':'syncUnreachable')+' · '+t('syncLatency',{ms:result.latencyMs});return result.reachable;});
 $('sync-enabled').onchange=async()=>{if($('sync-enabled').checked){if(!readGroup('cloud',true,true)){$('sync-enabled').checked=false;return;}$('remember-secret').checked=true;}if(await persist('cloud',true))await requestSync('yiu-sync-check');};
-function renderSyncStatus(value={state:'disabled'}){currentSyncStatus=value;const enabled=!!settings.cloud?.enabled,busyState=['checking','syncing'].includes(value.state),choice=syncNeedsChoice(value);$('sync-now').textContent=t(choice?'syncKeepLocal':'syncNowAction');$('sync-test').textContent=t(choice?'syncKeepRemote':'syncTestConnection');$('sync-now').disabled=choice?!enabled:!enabled||busyState;$('sync-test').disabled=choice?!enabled:!settings.cloud?.url;const state=value.state||'disabled';$('sync-feedback').dataset.state=state;let message=t(value.errorKey||({disabled:'syncDisabled',checking:'syncChecking',syncing:'syncWorking',synced:'syncComplete',pending:'syncPending',offline:'syncOffline',conflict:'syncConflict',deleteGuard:'syncDeleteGuard'}[state]||'syncFailed'),state==='deleteGuard'?{count:value.pendingDeletes||0,limit:value.deleteLimit||0}:{});const conflicts=Number(value.conflictCount||0);if(conflicts&&!value.errorKey)message+=' '+t('syncConflictCount',{count:conflicts});setStatusText($('sync-status'),message);$('sync-time').textContent=value.lastSynced?t('syncLastTime',{time:new Date(value.lastSynced).toLocaleString(language())}):'';$('sync-delete-guard').hidden=state!=='deleteGuard';$('sync-delete-detail').textContent=state==='deleteGuard'?t('syncDeleteGuard',{count:value.pendingDeletes||0,limit:value.deleteLimit||0}):'';if(value.connectionTest){$('sync-test-result').textContent=t(value.connectionTest.reachable?'syncReachable':'syncUnreachable')+' · '+t('syncLatency',{ms:value.connectionTest.latencyMs||0});}}
+function renderSyncStatus(value={state:'disabled'}){syncStatusView.render(value);}
 function renderFolderHealth(value={}){const count=Number(value?.duplicateMarkerCount||0);$('folder-warning').hidden=count<1;if(count)$('folder-warning').textContent=t('folderMarkerDuplicate',{count});}
 try{const saved=await chrome.storage.local.get(['settings','folderHealth']);settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();renderFolderHealth(saved.folderHealth);}catch(error){report(error);}
 for(const [id,group]of [['icon-template','icon'],['cloud-url','cloud'],['cloud-user','cloud'],['cloud-password','cloud']]){

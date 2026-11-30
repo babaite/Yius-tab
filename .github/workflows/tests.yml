@@ -36,3 +36,6 @@ jobs:
       - name: Extension E2E
         if: github.event_name == 'pull_request' && github.base_ref == 'main'
         run: xvfb-run -a pnpm run test:e2e
+      - name: Scenario Lab
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: pnpm run test:lab
