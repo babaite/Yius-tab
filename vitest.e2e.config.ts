@@ -15,7 +15,7 @@ export default defineConfig({
     detectTimeout:15000,
     targetUrl:'https://example.com',
     playwright:{
-     headless:false,
+     headless:process.env.CI==='true'||process.env.HEADLESS==='1',
      slowMo:0,
      userDataDir:true
     }

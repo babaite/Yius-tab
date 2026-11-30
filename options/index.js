@@ -7,8 +7,10 @@ import {createSyncNotices} from '../newtab/js/notices.js';
 import {createSyncStatusView} from './sync-status-view.js';
 import {t,applyTranslations,language} from '../newtab/js/i18n.js';
 import {DEFAULT_ICON_TEMPLATE,iconURL} from '../newtab/js/settings.js';
+import {requestHostAccess} from '../core/net/host-permissions.js';
+import {credentialVault} from '../core/net/credential-vault.js';
 import {makeBackup,prepareBackup,applyBackup,MAX_BACKUP} from './backup.js';
-const $=id=>document.getElementById(id);let pending=null,settings={},savedJSON='',writeQueue=Promise.resolve();const timers={},errorTimers=new Map();
+const $=id=>document.getElementById(id);let pending=null,settings={},credentials={username:'',password:''},savedJSON='',writeQueue=Promise.resolve();const timers={},errorTimers=new Map();
 const syncNoticeUI=createSyncNotices({api:chrome});
 const syncStatusView=createSyncStatusView({t,setStatusText,language,getSettings:()=>settings});
 applyTranslations();document.title="Yiu's tab · "+t('extensionSettings');
@@ -28,7 +30,18 @@ function readGroup(group,force=false,required=false){
 }
 async function persist(group,force=false){
  const patch=readGroup(group,force);if(!patch)return false;
- if(patch.cloud)patch.cloud={...patch.cloud,username:patch.cloud.remember?patch.cloud.username:'',password:patch.cloud.remember?patch.cloud.password:''};
+ if(patch.cloud){
+  const {username,password}=patch.cloud;
+  const nextCredentials=patch.cloud.remember?{username,password}:{username:'',password:''};
+  const credentialsChanged=nextCredentials.username!==credentials.username||nextCredentials.password!==credentials.password;
+  if(credentialsChanged){
+   try{
+    if(patch.cloud.remember)await credentialVault.save(nextCredentials);else await credentialVault.clear();
+   }catch(error){report(error);return false;}
+   credentials=nextCredentials;
+  }
+  patch.cloud={...patch.cloud,username:'',password:'',credentialRevision:(Number(settings.cloud?.credentialRevision)||0)+(credentialsChanged?1:0)};
+ }
  const next={...settings,...patch};if(JSON.stringify(next)===savedJSON)return true;
  settings=next;const snapshot=structuredClone(next);
  const write=writeQueue.catch(()=>{}).then(()=>chrome.storage.local.set({settings:snapshot}));writeQueue=write;
@@ -39,29 +52,48 @@ function cancelScheduled(){for(const group of ['icon','cloud'])clearTimeout(time
 async function flush(){cancelScheduled();const icon=await persist('icon',true),cloud=await persist('cloud',true);await writeQueue.catch(()=>{});return icon&&cloud;}
 function fillSettings(){
  $('icon-template').value=settings.iconTemplate||DEFAULT_ICON_TEMPLATE;const cloud=settings.cloud||{};
- $('cloud-url').value=cloud.url==='https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json'?'https://dav.jianguoyun.com/dav/':cloud.url||'';$('cloud-user').value=cloud.username||'';$('cloud-password').value=cloud.password||'';$('remember-secret').checked=!!cloud.remember;$('sync-enabled').checked=!!cloud.enabled;clearError('icon-template');clearError('cloud-url');
+ $('cloud-url').value=cloud.url==='https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json'?'https://dav.jianguoyun.com/dav/':cloud.url||'';$('cloud-user').value=credentials.username||'';$('cloud-password').value=credentials.password||'';$('remember-secret').checked=!!cloud.remember;$('sync-enabled').checked=!!cloud.enabled;clearError('icon-template');clearError('cloud-url');
 }
 function review(b){pending=b;$('import-summary').textContent=t('importSummary',{count:b.sites.length,images:b.records.length});$('import-review').hidden=false;$('import-review').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'center'});status('readyToImport');}
 $('export').onclick=()=>busy($('export'),async()=>{if(!await flush())return false;const {text}=await makeBackup(),blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Yius-tab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('exported');});
 $('import').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=()=>busy($('import'),async()=>{const file=$('backup-file').files[0];if(!file)return;if(file.size>MAX_BACKUP)throw new Error('backupTooLarge');review(await prepareBackup(await file.text()));$('backup-file').value='';});
 $('cancel-import').onclick=()=>{pending=null;$('import-review').hidden=true;status('importCancelled');};
-$('apply-import').onclick=()=>busy($('apply-import'),async()=>{if(!pending)return;cancelScheduled();await writeQueue.catch(()=>{});await applyBackup(pending);pending=null;$('import-review').hidden=true;const saved=await chrome.storage.local.get('settings');settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();status('imported');});
-for(const button of document.querySelectorAll('[data-preset]'))button.onclick=()=>busy(button,async()=>{$('icon-template').value=button.dataset.preset==='favicon'?'https://a.favicon.im/{domain}?larger=true':DEFAULT_ICON_TEMPLATE;clearError('icon-template');clearTimeout(timers.icon);return persist('icon');});
+$('apply-import').onclick=()=>busy($('apply-import'),async()=>{if(!pending)return;cancelScheduled();await writeQueue.catch(()=>{});await applyBackup(pending);await credentialVault.clear();credentials={username:'',password:''};pending=null;$('import-review').hidden=true;const saved=await chrome.storage.local.get('settings');settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();status('imported');});
+for(const button of document.querySelectorAll('[data-preset]'))button.onclick=()=>busy(button,async()=>{$('icon-template').value=button.dataset.preset==='favicon'?'https://a.favicon.im/{domain}?larger=true':DEFAULT_ICON_TEMPLATE;clearError('icon-template');clearTimeout(timers.icon);if(!await requestHostAccess(iconURL($('icon-template').value,'https://example.com/'))){status('hostPermission',true);return false;}return persist('icon');});
 async function requestSync(type,resolution){if(!await flush())return false;if(['yiu-sync-resolve','yiu-sync-recover'].includes(type))syncNoticeUI.arm();const result=await sendRequest(chrome,type,{resolution});if(result)renderSyncStatus(result);return result;}
 function resolveSync(resolution){return requestSync(syncStatusView.current()?.errorKey==='syncRemoteReset'?'yiu-sync-recover':'yiu-sync-resolve',resolution);}
 function syncNeedsChoice(value){return syncStatusView.needsChoice(value);}
-$('sync-now').onclick=()=>busy($('sync-now'),()=>syncNeedsChoice()?resolveSync('local'):requestSync('yiu-sync-now'));
+$('sync-now').onclick=()=>busy($('sync-now'),async()=>{if(!await requestHostAccess($('cloud-url').value)){status('hostPermission',true);return false;}return syncNeedsChoice()?resolveSync('local'):requestSync('yiu-sync-now');});
 $('sync-confirm-delete').onclick=()=>busy($('sync-confirm-delete'),async()=>{const saved=await chrome.storage.local.get('syncState');const approvalId=saved.syncState?.deleteGuard?.id;if(!approvalId)return false;const result=await sendRequest(chrome,'yiu-sync-confirm-delete',{approvalId});if(result)renderSyncStatus(result);return result;});
-$('sync-test').onclick=()=>busy($('sync-test'),async()=>{if(syncNeedsChoice())return resolveSync('remote');if(!await flush())return false;status('syncTesting');const result=await sendRequest(chrome,'yiu-sync-test');$('sync-test-result').textContent=t(result.reachable?'syncReachable':'syncUnreachable')+' · '+t('syncLatency',{ms:result.latencyMs});return result.reachable;});
-$('sync-enabled').onchange=async()=>{if($('sync-enabled').checked){if(!readGroup('cloud',true,true)){$('sync-enabled').checked=false;return;}$('remember-secret').checked=true;}if(await persist('cloud',true))await requestSync('yiu-sync-check');};
+$('sync-test').onclick=()=>busy($('sync-test'),async()=>{if(!await requestHostAccess($('cloud-url').value)){status('hostPermission',true);return false;}if(syncNeedsChoice())return resolveSync('remote');if(!await flush())return false;status('syncTesting');const result=await sendRequest(chrome,'yiu-sync-test');$('sync-test-result').textContent=t(result.reachable?'syncReachable':'syncUnreachable')+' · '+t('syncLatency',{ms:result.latencyMs});return result.reachable;});
+$('sync-enabled').onchange=async()=>{if($('sync-enabled').checked){const cloud=readGroup('cloud',true,true);if(!cloud){$('sync-enabled').checked=false;return;}$('remember-secret').checked=true;if(!await requestHostAccess(cloud.cloud.url)){$('sync-enabled').checked=false;status('hostPermission',true);return;}}if(await persist('cloud',true))await requestSync('yiu-sync-check');};
 function renderSyncStatus(value={state:'disabled'}){syncStatusView.render(value);}
 function renderFolderHealth(value={}){const count=Number(value?.duplicateMarkerCount||0);$('folder-warning').hidden=count<1;if(count)$('folder-warning').textContent=t('folderMarkerDuplicate',{count});}
-try{const saved=await chrome.storage.local.get(['settings','folderHealth']);settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();renderFolderHealth(saved.folderHealth);}catch(error){report(error);}
+try{
+ const saved=await chrome.storage.local.get(['settings','folderHealth']);settings=saved.settings||{};
+ const legacy=settings.cloud||{};
+ if(legacy.username||legacy.password){
+  await credentialVault.save({username:legacy.username||'',password:legacy.password||''});
+  settings={...settings,cloud:{...legacy,username:'',password:''}};
+  await chrome.storage.local.set({settings});
+ }
+ credentials=await credentialVault.load();savedJSON=JSON.stringify(settings);fillSettings();renderFolderHealth(saved.folderHealth);
+}catch(error){report(error);}
 for(const [id,group]of [['icon-template','icon'],['cloud-url','cloud'],['cloud-user','cloud'],['cloud-password','cloud']]){
  $(id).addEventListener('input',()=>{if(id==='icon-template'||id==='cloud-url')clearError(id);if(id==='cloud-url')$('sync-test').disabled=syncNeedsChoice()?!settings.cloud?.enabled:!$(id).value.trim();schedule(group);});
  $(id).addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();$(id).blur();}});
- $(id).addEventListener('blur',()=>{clearTimeout(timers[group]);persist(group);});
+ $(id).addEventListener('blur',async()=>{
+  clearTimeout(timers[group]);
+  if(id==='icon-template'){
+   try{if(!await requestHostAccess(iconURL($(id).value,'https://example.com/'))){status('hostPermission',true);return;}}catch{return fieldError(id,'invalidTemplate',true);}
+  }
+  if(id==='cloud-url'){
+   const cloud=readGroup('cloud',true);if(!cloud)return;
+   if(cloud.cloud.url&&!await requestHostAccess(cloud.cloud.url)){status('hostPermission',true);return;}
+  }
+  persist(group);
+ });
 }
 $('remember-secret').addEventListener('change',()=>{if(!$('remember-secret').checked)$('sync-enabled').checked=false;clearTimeout(timers.cloud);persist('cloud');});
 addEventListener('pagehide',()=>{cancelScheduled();persist('icon');persist('cloud');});

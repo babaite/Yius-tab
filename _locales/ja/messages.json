@@ -452,6 +452,12 @@
   "shortcutIcon": {
     "message": "サイトのアイコンをクリックして外観を編集"
   },
+  "shortcutDelete": {
+    "message": "空白部分をクリックして削除モードを切り替え"
+  },
+  "hostPermission": {
+    "message": "アイコンを取得するにはウェブサイトへのアクセス権限が必要です"
+  },
   "syncDiagnostics": {
     "message": "同期診断をダウンロード"
   },

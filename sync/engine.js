@@ -4,6 +4,7 @@ import {hashBlob,references} from './model.js';
 import {failure,clone} from '../core/errors.js';
 import {diskCache} from '../core/storage/asset-cache.js';
 import {configKey,checkConfig} from '../core/net/cloud-config.js';
+import {createCredentialVault} from '../core/net/credential-vault.js';
 import {createWebDAV} from '../core/net/webdav.js';
 import {createAssetService} from '../core/sync/assets.js';
 import {createRemoteStore} from '../core/sync/remote.js';
@@ -32,10 +33,12 @@ export function createSyncEngine({
  cache=diskCache,
  now=()=>Date.now(),
  isOnline=()=>globalThis.navigator?.onLine!==false,
+ credentialStore=null,
  sleep,
  random
 }={}){
  let running=null,applying=false,pendingDuringApply=false,generation=0,rerun=false,pendingOptions=null;
+ const credentials=credentialStore||createCredentialVault({storage:api.storage.local,indexedDB:globalThis.indexedDB});
  const expectedApplyIds=new Set();
  const blobs=new Map(),recentUploads=new Map();
  let recentEndpoint,requestCount=0,published=false,operations=[];
@@ -55,10 +58,19 @@ export function createSyncEngine({
  const remote=createRemoteStore({request,bytes,readTag,now});
  const {emptyLog,readLog,writeLog,writeConflict,testConnection}=remote;
 
- function configFrom(saved){
+ async function configFrom(saved){
   const config={...saved.settings?.cloud};
+  let secret=await credentials.load();
+  if(!secret.username&&!secret.password&&(config.username||config.password)){
+   secret={username:config.username||'',password:config.password||''};
+   await credentials.save(secret);
+   config.credentialRevision=(Number(config.credentialRevision)||0)+1;
+   delete config.username;delete config.password;
+   const settings={...saved.settings,cloud:config};
+   await api.storage.local.set({settings});
+  }
   if(config.url)config.url=cloudFileURL(config.url);
-  return config;
+  return {...config,...secret};
  }
  async function deviceId(){
   const saved=await api.storage.local.get('syncDeviceId');
@@ -124,7 +136,7 @@ export function createSyncEngine({
  }
  async function execute(options={}){
   const saved=await api.storage.local.get(['settings','syncState','syncStatus','syncApplyJournal']);
-  const config=configFrom(saved);
+  const config=await configFrom(saved);
   if(!config.enabled){await status('disabled',{conflictCount:0,pendingDeletes:0});return;}
   checkConfig(config);
   const id=await deviceId();
@@ -331,7 +343,7 @@ export function createSyncEngine({
    }catch(error){
     const saved=await api.storage.local.get(['syncState','settings']);
     if(!saved.settings?.cloud?.enabled){await status('disabled',{conflictCount:0});return;}
-    const meta=saved.syncState||newMeta(configFrom(saved).url,'',await deviceId());
+    const config=await configFrom(saved),meta=saved.syncState||newMeta(config.url,'',await deviceId());
     meta.dirty=true;meta.failures=(meta.failures||0)+1;
     meta.lastError=error.message||'syncFailed';meta.lastErrorCode=error.code||null;meta.lastErrorStage=error.stage||(error.message==='syncIncompleteApply'?'apply':null);meta.lastErrorAt=now();
     if(error.message==='syncRemoteReset')meta.lastResetDiagnostics=error.resetDiagnostics||{reason:error.code||'unknown',observedAt:now()};
@@ -363,7 +375,7 @@ export function createSyncEngine({
  }
 
  async function connectionTest(){
-  const saved=await api.storage.local.get('settings'),config=configFrom(saved);
+  const saved=await api.storage.local.get('settings'),config=await configFrom(saved);
   checkConfig(config);
   const result=await testConnection(config);
   const current=await api.storage.local.get('syncStatus');

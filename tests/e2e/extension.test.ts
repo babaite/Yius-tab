@@ -5,7 +5,7 @@ declare global {
  interface Window {
   iconEnterCount:number;
   layoutMotionCount:number;
-  deleteMotionEvents:Array<{from:string;to:string}>;
+  deleteMotionEvents:Array<{from:string;to:string;duration?:number;easing?:string}>;
  }
 }
 
@@ -94,16 +94,20 @@ describe('Yius-tab extension',()=>{
   const iconSeparation={
    outerShadow:await slot.evaluate(element=>getComputedStyle(element).boxShadow),
    clip:await slot.evaluate(element=>{const style=getComputedStyle(element);return {transform:style.transform,backface:style.backfaceVisibility};}),
-   stroke:await icon.evaluate(element=>{const style=getComputedStyle(element,'::after');return {background:style.backgroundImage,blend:style.mixBlendMode,padding:style.paddingTop,filter:style.filter};})
+   border:await icon.evaluate(element=>{
+    const style=getComputedStyle(element);
+    return {width:style.borderTopWidth,style:style.borderTopStyle,outline:style.outlineStyle,before:getComputedStyle(element,'::before').content,after:getComputedStyle(element,'::after').content};
+   })
   };
   const corner=await slot.evaluate(element=>{const style=getComputedStyle(element);return {shape:style.getPropertyValue('corner-shape'),innerOverflow:getComputedStyle(element.firstElementChild!).overflow};});
   expect(iconSeparation.outerShadow).not.toBe('none');
   expect(iconSeparation.clip.transform).not.toBe('none');
   expect(iconSeparation.clip.backface).toBe('hidden');
-  expect(iconSeparation.stroke.background).toContain('linear-gradient');
-  expect(iconSeparation.stroke.blend).toBe('soft-light');
-  expect(iconSeparation.stroke.padding).toBe('1px');
-  expect(iconSeparation.stroke.filter).toBe('none');
+  expect(iconSeparation.border.width).toBe('0px');
+  expect(iconSeparation.border.style).toBe('none');
+  expect(iconSeparation.border.outline).toBe('none');
+  expect(iconSeparation.border.before).toBe('none');
+  expect(iconSeparation.border.after).toBe('none');
   expect(corner.shape).toBe('superellipse(2)');
   expect(corner.innerOverflow).toBe('visible');
   await page.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight));
@@ -122,6 +126,9 @@ describe('Yius-tab extension',()=>{
   await page.goto(extensionURL('newtab/index.html'));
   const status=page.locator('.empty-state-hint #status');
   await status.waitFor({state:'visible'});
+ expect(await page.locator('.shortcut-hint').count()).toBe(3);
+ expect(await page.locator('.shortcut-hint').nth(2).locator('kbd').count()).toBe(2);
+ expect(await page.locator('.shortcut-hint').nth(2).locator('kbd').nth(1).evaluate(element=>({text:element.textContent,radius:getComputedStyle(element).borderRadius}))).toEqual({text:process.platform==='darwin'?'⇧':'Shift',radius:'5px'});
   const desktop=await status.evaluate(element=>({rect:element.getBoundingClientRect().toJSON(),lineHeight:parseFloat(getComputedStyle(element).lineHeight)}));
   expect(desktop.rect.height).toBeLessThanOrEqual(desktop.lineHeight*1.5);
   await page.setViewportSize({width:390,height:844});
@@ -156,6 +163,9 @@ describe('Yius-tab extension',()=>{
   expect(await favicon()).toEqual({href:'../icon/earth32.png',type:'image/png',count:1,theme:'earth'});
   expect(await page.evaluate(()=>chrome.runtime.getManifest().icons)).toEqual({16:'icon/transition16.png',32:'icon/transition32.png',48:'icon/icon48.png',128:'icon/icon128.png',256:'icon/icon256.png'});
   expect(await page.evaluate(()=>chrome.runtime.getManifest().action?.default_icon)).toEqual({16:'icon/icon16.png',32:'icon/icon32.png',48:'icon/icon48.png',128:'icon/icon128.png'});
+  const permissions=await page.evaluate(()=>{const manifest=chrome.runtime.getManifest() as chrome.runtime.ManifestV3;return {hosts:manifest.host_permissions,optional:manifest.optional_host_permissions};});
+  expect(permissions.hosts).toEqual(['https://www.google.com/s2/favicons/*','https://itunes.apple.com/*','https://a.favicon.im/*']);
+  expect(permissions.optional).toEqual(['https://*/*','http://*/*']);
   expect(await page.evaluate(async()=>{
    const bitmap=await createImageBitmap(await (await fetch(chrome.runtime.getURL('icon/transition32.png'))).blob());
    const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;
@@ -185,6 +195,9 @@ describe('Yius-tab extension',()=>{
   await expect.poll(()=>page.locator('.tile').count()).toBe(1);
   await page.locator('.tile').click({modifiers:['Alt']});
   await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(true);
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await expect.poll(()=>page.locator('#source-trigger').isEnabled()).toBe(true);
   await page.locator('#source-trigger').click();
   await expect.poll(()=>page.locator('#source-menu').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
   await page.locator('#source-menu [data-source="app-store"]').click();
@@ -195,6 +208,481 @@ describe('Yius-tab extension',()=>{
   expect(warnings.filter(message=>message.includes('Yius-tab icon candidate discovery failed'))).toEqual([]);
   await page.keyboard.press('Escape');
   expect(errors).toEqual([]);
+  await page.close();
+ });
+
+ it('switches appearances repeatedly and disables sources in letter mode',async()=>{
+  await clearSites();
+  await seedSites(1,`Appearance mode ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(1).click();
+  await expect.poll(()=>page.locator('#source-trigger').isDisabled()).toBe(true);
+  expect(await page.locator('#source').isDisabled()).toBe(true);
+  expect(await page.locator('#upload-button').isDisabled()).toBe(true);
+  expect(await page.locator('#source-row').evaluate(element=>element.classList.contains('is-disabled'))).toBe(true);
+  await page.locator('#appearance-trigger').click();
+  await expect.poll(()=>page.locator('#appearance-menu').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await expect.poll(()=>page.locator('#source-trigger').isDisabled()).toBe(false);
+  expect(await page.locator('#source').isDisabled()).toBe(false);
+  await page.close();
+ });
+
+ it('can switch to letter mode after changing color and image position',async()=>{
+  await clearSites();
+  await seedSites(1,`Styled appearance ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  const bookmarkId=await page.locator('.tile').first().getAttribute('data-id');
+  if(!bookmarkId)throw new Error('Expected bookmark id');
+  await page.evaluate(async bookmarkId=>{
+   const {prefs={}}=await chrome.storage.local.get('prefs');
+   prefs[bookmarkId]={appearance:'image',source:'auto',scale:100,color:'#3366cc',customColor:true,offsetX:18,offsetY:14,customized:true};
+   await chrome.storage.local.set({prefs});
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#e53935" d="M50 8 92 50 50 92 8 50Z"/></svg>';
+   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open('bliphome-icons',2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+   await new Promise<void>((resolve,reject)=>{const transaction=db.transaction('icons','readwrite');transaction.objectStore('icons').put({items:[{blob:new Blob([svg],{type:'image/svg+xml'}),background:'transparent',url:'https://example.com/styled.svg',type:'image/svg+xml',vector:true,width:100,height:100}],time:1,algorithm:3},'https://example.com/');transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);});
+  },bookmarkId);
+  await page.reload();
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#color-swatch').click();
+  const hueField=page.locator('.color-numbers input').first();
+  await hueField.click();
+  await hueField.fill('220');
+  const preview=await page.locator('#preview').boundingBox();
+  if(!preview)throw new Error('Expected preview bounds');
+  await page.mouse.move(preview.x+preview.width/2,preview.y+preview.height/2);await page.mouse.down();await page.mouse.move(preview.x+preview.width/2+20,preview.y+preview.height/2+16,{steps:4});await page.mouse.up();
+  await page.locator('#appearance-trigger').click();
+  await expect.poll(()=>page.locator('#appearance-menu').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('#appearance-menu .select-option').nth(1).click();
+  await expect.poll(()=>page.locator('#appearance').inputValue()).toBe('letter');
+  expect(await page.locator('#preview-art .icon .letter').count()).toBe(1);
+  await page.close();
+ });
+
+ it('exhaustively switches editor modes and color boundaries',async()=>{
+  await clearSites();
+  await seedSites(1,`Editor matrix ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  const chooseAppearance=async index=>{
+   await page.locator('#appearance-trigger').click();
+   await page.locator('#appearance-menu .select-option').nth(index).click();
+  };
+  for(let cycle=0;cycle<8;cycle++){
+   await chooseAppearance(1);
+   expect(await page.locator('#appearance').inputValue()).toBe('letter');
+   expect(await page.locator('#source-trigger').isDisabled()).toBe(true);
+   expect(await page.locator('#upload-button').isDisabled()).toBe(true);
+   await chooseAppearance(0);
+   expect(await page.locator('#appearance').inputValue()).toBe('image');
+   expect(await page.locator('#source-trigger').isEnabled()).toBe(true);
+   expect(await page.locator('#upload-button').isDisabled()).toBe(true);
+  }
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="upload"]').click();
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('upload');
+  expect(await page.locator('#upload-button').isEnabled()).toBe(true);
+  await chooseAppearance(1);
+  expect(await page.locator('#upload-button').isDisabled()).toBe(true);
+  await chooseAppearance(0);
+  expect(await page.locator('#upload-button').isEnabled()).toBe(true);
+  await page.locator('#reset').click();
+  await expect.poll(()=>page.locator('#appearance').inputValue()).toBe('letter');
+  await chooseAppearance(0);
+  await page.locator('#color-swatch').click();
+  const alpha=page.locator('.alpha-range'),hue=page.locator('.hue-range');
+  for(const format of ['HSL','RGB','HEX']){
+   await page.locator('.format-trigger').click();
+   await page.locator(`.format-menu [data-format="${format}"]`).click();
+   const fields=page.locator('.color-numbers input');
+   expect(await fields.count()).toBe(format==='HEX'?1:4);
+   for(const value of ['0','1','50','100']){
+    await alpha.evaluate((element,next)=>{const input=element as HTMLInputElement;input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));},Number(value));
+    await page.waitForTimeout(20);
+    expect(await alpha.inputValue()).toBe(value);
+   }
+   for(const value of ['0','360']){
+    await hue.evaluate((element,next)=>{const input=element as HTMLInputElement;input.value=String(next);input.dispatchEvent(new Event('input',{bubbles:true}));},Number(value));
+    await page.waitForTimeout(20);
+    expect(await hue.inputValue()).toBe(value);
+   }
+  }
+  await chooseAppearance(1);
+  await page.locator('#settings .save-button').click();
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  expect(await page.locator('#appearance').inputValue()).toBe('letter');
+  expect(await page.locator('#source-trigger').isDisabled()).toBe(true);
+  await page.close();
+ });
+
+ it('exhaustively cycles every icon source and menu dismissal path',async()=>{
+  await clearSites();
+  await seedSites(1,`Source matrix ${Date.now()}`);
+  await worker.evaluate(async()=>{
+   const {settings={}}=await chrome.storage.local.get('settings');
+   await chrome.storage.local.set({settings:{...settings,iconTemplate:'https://a.favicon.im/{domain}?larger=true'}});
+  });
+  const page=await context.newPage();
+  const svg=(color:string)=>`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${color}"/><circle cx="64" cy="64" r="34" fill="#fff"/></svg>`;
+  await page.route('https://example.com/**',route=>{
+   const path=new URL(route.request().url()).pathname;
+   if(path==='/site.svg')return void route.fulfill({status:200,contentType:'image/svg+xml',body:svg('#2467d8')});
+   if(path==='/'||path==='/index.html')return void route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><html><head><link rel="icon" href="/site.svg" sizes="128x128"></head><body>site</body></html>'});
+   return void route.fulfill({status:404,body:''});
+  });
+  await page.route('https://a.favicon.im/**',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:svg('#d84b31')}));
+  await page.route('https://itunes.apple.com/**',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({results:[{wrapperType:'software',artworkUrl512:'https://is1-ssl.mzstatic.com/image/icon.svg',trackName:'Example App',trackId:123,artistName:'Yiu'}]})}));
+  await page.route('https://is1-ssl.mzstatic.com/**',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:svg('#36a85e')}));
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+
+  await page.locator('#source-trigger').click();
+  await page.keyboard.press('End');
+  expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-source'))).toBe('upload');
+  await page.keyboard.press('Home');
+  expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-source'))).toBe('auto');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(()=>page.locator('#source-submenu .source-candidate').count()).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('#source-submenu').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-source'))).toBe('website');
+  await page.keyboard.press('Escape');
+  await page.locator('#source-trigger').press('Escape');
+  await expect.poll(()=>page.locator('#source-menu').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.locator('#source').inputValue()).toBe('auto');
+
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="website"]').click();
+  await expect.poll(()=>page.locator('#source-submenu .source-candidate').count()).toBeGreaterThan(0);
+  await page.locator('#source-submenu .source-candidate').first().click();
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('website');
+  await expect.poll(()=>page.locator('#preview-art .icon img').count()).toBe(1);
+
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="third-party"]').click();
+  await expect.poll(()=>page.locator('#source-submenu .source-candidate').count()).toBe(1);
+  await page.locator('#source-submenu .source-candidate').click();
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('third-party');
+
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="app-store"]').click();
+  await expect.poll(()=>page.locator('#source-submenu .source-candidate').count()).toBeGreaterThan(0);
+  await page.locator('#source-submenu .source-candidate').first().click();
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('app-store');
+
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="auto"]').click();
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('auto');
+
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="upload"]').click();
+  await page.locator('#upload').setInputFiles({name:'local.svg',mimeType:'image/svg+xml',buffer:Buffer.from(svg('#6b46c1'))});
+  await expect.poll(()=>page.locator('#source').inputValue()).toBe('upload');
+  await expect.poll(()=>page.locator('#upload-button').isEnabled()).toBe(true);
+  await page.locator('#settings .save-button').click();
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  expect(await page.locator('#source').inputValue()).toBe('upload');
+  expect(await page.locator('#upload-button').isEnabled()).toBe(true);
+  await page.close();
+ });
+
+ it('keeps color editing reversible and closes its nested format menu correctly',async()=>{
+  await clearSites();
+  await seedSites(1,`Color keyboard ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#color-swatch').click();
+  const color=page.locator('#color'),hue=page.locator('.hue-range'),fields=page.locator('.color-numbers input'),format=page.locator('.format-trigger'),menu=page.locator('.format-menu');
+  const original=await color.inputValue();
+
+  await fields.first().click();
+  await fields.first().fill('not-a-number');
+  await fields.first().press('Enter');
+  expect(await color.inputValue()).toBe(original);
+
+  await fields.first().click();
+  await fields.first().fill('360');
+  await fields.first().press('Enter');
+  expect(await hue.inputValue()).toBe('360');
+  const rightEndpoint=await color.inputValue();
+
+  await fields.first().click();
+  await fields.first().fill('20');
+  expect(await color.inputValue()).not.toBe(rightEndpoint);
+  await fields.first().press('Escape');
+  expect(await color.inputValue()).toBe(rightEndpoint);
+  expect(await hue.inputValue()).toBe('360');
+
+  await fields.nth(1).click();
+  await fields.nth(1).fill('80');
+  await fields.nth(1).press('Tab');
+  expect(await color.inputValue()).not.toBe(rightEndpoint);
+
+  await format.click();
+  await expect.poll(()=>menu.evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('.color-sv').click({position:{x:8,y:8}});
+  await expect.poll(()=>menu.evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  await format.click();
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>menu.evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.locator('#color-panel').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.evaluate(()=>document.activeElement?.classList.contains('format-trigger'))).toBe(true);
+
+  await format.click();
+  await format.press('ArrowDown');
+  expect(await page.evaluate(()=>document.activeElement?.getAttribute('data-format'))).toBe('HSL');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect.poll(()=>format.textContent()).toContain('RGB');
+  expect(await fields.count()).toBe(4);
+
+  await format.click();
+  await page.locator('.format-menu [data-format="HEX"]').click();
+  const beforeInvalidHex=await color.inputValue();
+  await fields.first().click();
+  await fields.first().fill('#xyz');
+  await fields.first().press('Escape');
+  expect(await color.inputValue()).toBe(beforeInvalidHex);
+  await page.close();
+ });
+
+ it('cancels editor changes and recovers cleanly from invalid uploads',async()=>{
+  await clearSites();
+  await seedSites(1,`Editor cancel ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  const bookmarkId=await page.locator('.tile').first().getAttribute('data-id');
+  if(!bookmarkId)throw new Error('Expected bookmark id');
+  const storedPref=()=>page.evaluate(async id=>((await chrome.storage.local.get('prefs')).prefs||{})[id]||null,bookmarkId);
+  expect(await storedPref()).toBeNull();
+
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await page.locator('#scale').evaluate(element=>{const input=element as HTMLInputElement;input.value='125';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.locator('#close').click();
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  expect(await storedPref()).toBeNull();
+  await page.locator('.tile').click({modifiers:['Alt']});
+  expect(await page.locator('#appearance').inputValue()).toBe('letter');
+  expect(await page.locator('#scale').inputValue()).toBe('100');
+
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await page.locator('#reset').click();
+  await expect.poll(()=>page.locator('#appearance').inputValue()).toBe('letter');
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  expect(await storedPref()).toBeNull();
+
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await page.locator('#color-swatch').click();
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('#color-panel').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(true);
+  await page.locator('#appearance-trigger').click();
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('#appearance-menu').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  expect(await page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#appearance-trigger').click();
+  await page.locator('#appearance-menu .select-option').nth(0).click();
+  await page.locator('#source-trigger').click();
+  await page.locator('#source-menu [data-source="upload"]').click();
+  await page.locator('#upload').setInputFiles({name:'broken.png',mimeType:'image/png',buffer:Buffer.from('not an image')});
+  await expect.poll(()=>page.locator('#dialog-status').textContent()).toContain('图片打不开');
+  expect(await page.locator('#source').inputValue()).toBe('upload');
+  await expect.poll(()=>page.locator('#settings .save-button').isEnabled()).toBe(true);
+  await page.locator('#close').click();
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  expect(await storedPref()).toBeNull();
+
+  await page.locator('.tile').click({modifiers:['Alt']});
+  const dialog=await page.locator('#settings').boundingBox();
+  if(!dialog)throw new Error('Expected dialog bounds');
+  await page.mouse.click(Math.max(2,dialog.x-8),Math.max(2,dialog.y-8));
+  await expect.poll(()=>page.locator('#settings').evaluate(element=>(element as HTMLDialogElement).open)).toBe(false);
+  await page.close();
+ });
+
+ it('stays within the viewport across themes and responsive layouts',async()=>{
+  await clearSites();
+  await seedSites(2,`Responsive matrix ${Date.now()}`);
+  const page=await context.newPage();
+  for(const colorScheme of ['light','dark'] as const){
+   for(const viewport of [{width:1440,height:900},{width:900,height:700},{width:390,height:660}]){
+    await page.setViewportSize(viewport);
+    await page.emulateMedia({colorScheme});
+    await page.goto(extensionURL('newtab/index.html'));
+    await expect.poll(()=>page.locator('.tile').count()).toBe(2);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width+1);
+    await page.locator('.tile').first().click({modifiers:['Alt']});
+    await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(true);
+    const dialog=await page.locator('#settings').evaluate(element=>element.getBoundingClientRect().toJSON());
+    expect(dialog.left).toBeGreaterThanOrEqual(-0.5);
+    expect(dialog.right).toBeLessThanOrEqual(viewport.width+0.5);
+    expect(dialog.top).toBeGreaterThanOrEqual(-0.5);
+    expect(dialog.bottom).toBeLessThanOrEqual(viewport.height+0.5);
+    await page.locator('#color-swatch').click();
+    const panel=await page.locator('#color-panel').evaluate(element=>element.getBoundingClientRect().toJSON());
+    expect(panel.left).toBeGreaterThanOrEqual(-0.5);
+    expect(panel.right).toBeLessThanOrEqual(viewport.width+0.5);
+    expect(panel.top).toBeGreaterThanOrEqual(-0.5);
+    expect(panel.bottom).toBeLessThanOrEqual(viewport.height+0.5);
+    await page.locator('#close').click();
+    await expect.poll(()=>page.locator('#settings').evaluate(element=>(element as HTMLDialogElement).open)).toBe(false);
+   }
+  }
+  await page.setViewportSize({width:390,height:700});
+  await page.goto(extensionURL('options/index.html'));
+  await expect.poll(()=>page.locator('#cloud-status-card').isVisible()).toBe(true);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(391);
+  const columns=await page.locator('.columns').evaluate(element=>getComputedStyle(element).gridTemplateColumns.split(' ').length);
+  expect(columns).toBe(1);
+  for(const selector of ['#export','#import','#sync-now','#sync-test','#sync-diagnostics']){
+   const box=await page.locator(selector).boundingBox();
+   expect(box).not.toBeNull();
+   expect(box!.x).toBeGreaterThanOrEqual(0);
+   expect(box!.x+box!.width).toBeLessThanOrEqual(390.5);
+  }
+  await page.close();
+ });
+
+ it('cancels drags, reorders by keyboard, scrolls at edges, and recovers from deletion failures',async()=>{
+  await clearSites();
+  await seedSites(6,`Drag matrix ${Date.now()}`);
+  const page=await context.newPage();
+  await page.setViewportSize({width:1200,height:700});
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(6);
+  const labels=()=>page.locator('.tile').evaluateAll(elements=>[...elements].sort((a,b)=>parseFloat(a.style.getPropertyValue('--tile-x'))-parseFloat(b.style.getPropertyValue('--tile-x'))).map(element=>element.querySelector('.label')?.textContent||''));
+  const beforeKeyboard=await labels();
+  await page.locator('.tile').first().focus();
+  await page.keyboard.press('Alt+ArrowRight');
+  await expect.poll(async()=>(await labels())[1]).toBe(beforeKeyboard[0]);
+  const afterKeyboard=await labels();
+
+  const box=await page.locator('.tile').first().boundingBox();
+  if(!box)throw new Error('Expected tile bounds');
+  await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width/2+24,box.y+box.height/2+12,{steps:3});
+  expect(await page.locator('.tile.drag-ghost').count()).toBe(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(()=>page.locator('.tile.drag-ghost,.tile.drag-placeholder').count()).toBe(0);
+  expect(await labels()).toEqual(afterKeyboard);
+
+  await clearSites();
+  await seedSites(140,`Edge drag ${Date.now()}`);
+  await page.evaluate(()=>scrollTo(0,0));
+  await expect.poll(()=>page.locator('.tile').count()).toBeGreaterThan(10);
+  const edgeBox=await page.locator('.tile').first().boundingBox();
+  if(!edgeBox)throw new Error('Expected edge tile bounds');
+  await page.mouse.move(edgeBox.x+edgeBox.width/2,edgeBox.y+edgeBox.height/2);
+  await page.mouse.down();
+  await page.mouse.move(edgeBox.x+edgeBox.width/2,695,{steps:6});
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+  await page.mouse.up();
+  await expect.poll(()=>page.locator('.tile.drag-ghost,.tile.drag-placeholder').count()).toBe(0);
+
+  await clearSites();
+  await seedSites(1,`Delete failure ${Date.now()}`);
+  await page.reload();
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('body').click({position:{x:4,y:200},modifiers:['Alt','Shift']});
+  await expect.poll(()=>page.locator('#grid').getAttribute('class')).toContain('batch-mode');
+  const bookmarkId=await page.locator('.tile').first().getAttribute('data-id');
+  if(!bookmarkId)throw new Error('Expected bookmark id');
+  await page.locator('.delete-bookmark').first().click();
+  await worker.evaluate(async id=>chrome.bookmarks.remove(id).catch(()=>{}),bookmarkId);
+  await expect.poll(()=>page.locator('#status').getAttribute('data-message-key')).toBe('deleteFailed');
+  await expect.poll(()=>page.locator('.tile').count()).toBe(0);
+  await page.reload();
+  await expect.poll(()=>page.locator('#status').getAttribute('data-message-key')).toBe('emptyFolder');
+  await page.close();
+ });
+
+ it('validates settings, credentials, and backup import/export across failure paths',async()=>{
+  await worker.evaluate(async()=>chrome.storage.local.remove('cloudCredentials'));
+  const page=await context.newPage();
+  await page.goto(extensionURL('options/index.html'));
+  await expect.poll(()=>page.locator('#icon-template').inputValue()).not.toBe('');
+  const template=page.locator('#icon-template');
+  await template.fill('not-a-template');
+  await template.blur();
+  await expect.poll(()=>template.getAttribute('aria-invalid')).toBe('true');
+  expect(await page.locator('#icon-template-error').textContent()).toContain('{domain}');
+
+  const cloudURL=page.locator('#cloud-url');
+  await cloudURL.fill('ftp://invalid.example/dav/');
+  await cloudURL.blur();
+  await expect.poll(()=>cloudURL.getAttribute('aria-invalid')).toBe('true');
+  await cloudURL.fill('https://dav.example.test/dav/');
+  await expect.poll(async()=>page.evaluate(async()=>(await chrome.storage.local.get('settings')).settings?.cloud?.url)).toBe('https://dav.example.test/dav/');
+
+  await page.locator('#cloud-user').fill('oversized-user'.repeat(100));
+  await page.locator('#cloud-password').fill('secret');
+  await page.locator('#remember-secret').check();
+  await page.locator('#cloud-password').blur();
+  await expect.poll(()=>page.locator('#status').getAttribute('data-error')).toBe('true');
+  expect(await page.evaluate(async()=>Boolean((await chrome.storage.local.get('cloudCredentials')).cloudCredentials))).toBe(false);
+
+  await page.locator('#cloud-user').fill('test-user');
+  await page.locator('#cloud-password').blur();
+  await expect.poll(async()=>page.evaluate(async()=>Boolean((await chrome.storage.local.get('cloudCredentials')).cloudCredentials?.ciphertext))).toBe(true);
+  await page.locator('#remember-secret').uncheck();
+  await expect.poll(async()=>page.evaluate(async()=>Boolean((await chrome.storage.local.get('cloudCredentials')).cloudCredentials))).toBe(false);
+
+  const invalid={format:'wrong',schema:1,sites:[],records:[],order:[],prefs:{}};
+  await page.locator('#backup-file').setInputFiles({name:'invalid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(invalid))});
+  await expect.poll(()=>page.locator('#status').textContent()).toContain('不能用作配置备份');
+  expect(await page.locator('#import-review').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+
+  const siteURL=`https://import-${Date.now()}.example/`;
+  const valid={format:'yius-tab',schema:1,version:'1.7.1',sites:[{id:'imported-site',title:'Imported site',url:siteURL}],prefs:{'imported-site':{appearance:'letter',source:'auto',scale:100,offsetX:0,offsetY:0,customized:true}},order:['imported-site'],settings:{iconTemplate:'https://www.google.com/s2/favicons?domain={domain}&sz={size}',cloud:{url:''}},records:[]};
+  await page.locator('#backup-file').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(valid))});
+  await expect.poll(()=>page.locator('#import-review').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('#cancel-import').click();
+  expect(await page.locator('#import-review').evaluate(element=>(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('#backup-file').setInputFiles({name:'valid.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(valid))});
+  await expect.poll(()=>page.locator('#import-review').evaluate(element=>!(element as HTMLElement).hidden)).toBe(true);
+  await page.locator('#apply-import').click();
+  await expect.poll(()=>page.locator('#status').textContent()).toContain('配置已应用');
+  await expect.poll(()=>worker.evaluate(async url=>(await chrome.bookmarks.search({url})).length,siteURL)).toBe(1);
+
+  const downloadPromise=page.waitForEvent('download');
+  await page.locator('#export').click();
+  const download=await downloadPromise;
+  const stream=await download.createReadStream();
+  const chunks:Buffer[]=[];
+  for await(const chunk of stream)chunks.push(Buffer.from(chunk));
+  const exported=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  expect(exported).toMatchObject({format:'yius-tab',schema:1});
+  expect(exported.sites.some((site:{url:string})=>site.url===siteURL)).toBe(true);
+  expect(download.suggestedFilename()).toMatch(/^Yius-tab-\d{4}-\d{2}-\d{2}\.json$/);
   await page.close();
  });
 
@@ -212,6 +700,25 @@ describe('Yius-tab extension',()=>{
   await expect.poll(()=>page.locator('#icon-template').inputValue()).toBe(value);
  });
 
+ it('stores remembered cloud credentials as encrypted local data',async()=>{
+  const page=await context.newPage();
+  await page.goto(extensionURL('options/index.html'));
+  await page.locator('#cloud-user').fill('vault-user');
+  await page.locator('#cloud-password').fill('vault-secret');
+  await page.locator('#remember-secret').check();
+  await page.locator('#cloud-password').blur();
+  await expect.poll(async()=>page.evaluate(async()=>Boolean((await chrome.storage.local.get('cloudCredentials')).cloudCredentials?.ciphertext))).toBe(true);
+  const stored=await page.evaluate(async()=>({settings:(await chrome.storage.local.get('settings')).settings,credentials:(await chrome.storage.local.get('cloudCredentials')).cloudCredentials}));
+  expect(JSON.stringify(stored.settings)).not.toContain('vault-user');
+  expect(JSON.stringify(stored.settings)).not.toContain('vault-secret');
+  expect(JSON.stringify(stored.credentials)).not.toContain('vault-user');
+  expect(JSON.stringify(stored.credentials)).not.toContain('vault-secret');
+  await page.reload();
+  await expect.poll(()=>page.locator('#cloud-user').inputValue()).toBe('vault-user');
+  expect(await page.locator('#cloud-password').inputValue()).toBe('vault-secret');
+  await page.close();
+ });
+
  it('keeps sync actions and multi-line status content from overlapping',async()=>{
   const page=await context.newPage();
   await page.goto(extensionURL('options/index.html'));
@@ -227,14 +734,17 @@ describe('Yius-tab extension',()=>{
   expect(await page.locator('#sync-status').textContent()).not.toContain('test-diagnostic-code');
   expect(await page.locator('#sync-now').textContent()).toBe('保留本地');
   expect(await page.locator('#sync-test').textContent()).toBe('保留云端');
-  const errorCardHeight=await page.locator('#cloud-status-card').evaluate(element=>element.getBoundingClientRect().height);
+  const cardGap=()=>page.locator('#cloud-status-card').evaluate(element=>{
+   const card=element.getBoundingClientRect(),content=[...element.children].filter(child=>!(child as HTMLElement).hidden).map(child=>child.getBoundingClientRect().bottom);
+   return card.bottom-Math.max(...content);
+  });
+  expect(await cardGap()).toBeLessThanOrEqual(32.5);
   await page.evaluate(async()=>chrome.storage.local.set({syncStatus:{state:'conflict',conflictCount:2,paused:true}}));
   await expect.poll(()=>page.locator('#sync-now').textContent()).toBe('保留本地');
-  const conflictCardHeight=await page.locator('#cloud-status-card').evaluate(element=>element.getBoundingClientRect().height);
-  expect(Math.abs(conflictCardHeight-errorCardHeight)).toBeLessThan(0.5);
+  expect(await cardGap()).toBeLessThanOrEqual(32.5);
   await page.evaluate(async()=>chrome.storage.local.set({syncStatus:{state:'synced',lastSynced:Date.now()}}));
   await expect.poll(()=>page.locator('#sync-now').textContent()).toBe('立即同步');
-  expect(await page.locator('#cloud-status-card').evaluate(element=>element.getBoundingClientRect().height)).toBe(errorCardHeight);
+  expect(await cardGap()).toBeLessThanOrEqual(32.5);
   await page.evaluate(async()=>chrome.storage.local.set({syncStatus:{state:'error',errorKey:'syncRemoteReset',errorCode:'test-diagnostic-code',paused:true,lastSynced:Date.now(),connectionTest:{reachable:true,latencyMs:90}}}));
   for(const viewport of [{width:900,height:700},{width:390,height:844}]){
    await page.setViewportSize(viewport);
@@ -295,6 +805,91 @@ describe('Yius-tab extension',()=>{
   await page.waitForTimeout(500);
   expect(await page.evaluate(()=>window.iconEnterCount)).toBe(0);
   expect(requests).toEqual([]);
+  await page.close();
+ });
+
+ it('keeps the hue handle at the right endpoint',async()=>{
+  await clearSites();
+  await seedSites(1,`Hue endpoint ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await page.locator('#color-swatch').click();
+  const hue=page.locator('.hue-range');
+  await hue.evaluate(element=>{const input=element as HTMLInputElement;input.value='0';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(await hue.inputValue()).toBe('0');
+  await hue.evaluate(element=>{const input=element as HTMLInputElement;input.value='360';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(await hue.inputValue()).toBe('360');
+  const alpha=page.locator('.alpha-range');
+  await alpha.evaluate(element=>{const input=element as HTMLInputElement;input.value='40';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  expect(await alpha.inputValue()).toBe('40');
+  expect(await hue.inputValue()).toBe('360');
+  expect((await page.locator('#color').inputValue()).slice(-2)).toBe('66');
+  await alpha.evaluate(element=>{const input=element as HTMLInputElement;input.value='1';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForTimeout(50);
+  expect(await alpha.inputValue()).toBe('1');
+  await alpha.evaluate(element=>{const input=element as HTMLInputElement;input.value='0';input.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForTimeout(50);
+  expect(await alpha.inputValue()).toBe('0');
+  expect((await page.locator('#color').inputValue()).slice(-2)).toBe('00');
+  expect(await hue.inputValue()).toBe('360');
+  const alphaBox=await alpha.boundingBox();
+  if(!alphaBox)throw new Error('Expected alpha slider bounds');
+  await page.mouse.click(alphaBox.x+alphaBox.width*.25,alphaBox.y+alphaBox.height/2);
+  expect(Number(await alpha.inputValue())).toBeGreaterThan(15);
+  expect(Number(await alpha.inputValue())).toBeLessThan(35);
+  expect(await hue.inputValue()).toBe('360');
+  await page.close();
+ });
+
+ it('positions fetched artwork, snaps its center, and derives a contrasting background',async()=>{
+  await clearSites();
+  await seedSites(1,`Fetched artwork ${Date.now()}`);
+  const page=await context.newPage();
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  const bookmarkId=await page.locator('.tile').first().getAttribute('data-id');
+  if(!bookmarkId)throw new Error('Expected bookmark id');
+  await page.evaluate(async bookmarkId=>{
+   const {prefs={}}=await chrome.storage.local.get('prefs');
+   prefs[bookmarkId]={appearance:'image',source:'auto',scale:100,color:null,offsetX:0,offsetY:0,customized:true};
+   await chrome.storage.local.set({prefs});
+   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><path fill="#000" d="M50 10 90 50 50 90 10 50Z"/></svg>';
+   const db=await new Promise<IDBDatabase>((resolve,reject)=>{
+    const request=indexedDB.open('bliphome-icons',2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);
+   });
+   await new Promise<void>((resolve,reject)=>{
+    const transaction=db.transaction('icons','readwrite');transaction.objectStore('icons').put({items:[{blob:new Blob([svg],{type:'image/svg+xml'}),background:'transparent',foreground:'#000000',url:'https://example.com/transparent.svg',type:'image/svg+xml',vector:true,width:100,height:100}],time:1,algorithm:3},'https://example.com/');transaction.oncomplete=()=>resolve();transaction.onerror=()=>reject(transaction.error);
+   });
+  },bookmarkId);
+  await page.reload();
+  await expect.poll(()=>page.locator('.tile').count()).toBe(1);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await expect.poll(()=>page.locator('#preview').evaluate(element=>element.classList.contains('can-position'))).toBe(true);
+  await expect.poll(()=>page.locator('#color').inputValue()).toBe('#f5f5f4');
+  const box=await page.locator('#preview').boundingBox();
+  if(!box)throw new Error('Expected preview bounds');
+  const center={x:box.x+box.width/2,y:box.y+box.height/2};
+  await page.mouse.move(center.x,center.y);await page.mouse.down();await page.mouse.move(center.x+24,center.y+18,{steps:4});
+  const moved=await page.locator('#preview-art .icon').evaluate(element=>[element.style.getPropertyValue('--offset-x'),element.style.getPropertyValue('--offset-y')]);
+  expect(moved.map(Number).every(value=>Math.abs(value)>0)).toBe(true);
+  await page.mouse.up();
+  await page.locator('#settings .save-button').click();
+  await expect.poll(()=>page.locator('#settings').evaluate(dialog=>(dialog as HTMLDialogElement).open)).toBe(false);
+  expect(await page.locator('.tile .icon').evaluate(element=>[element.style.getPropertyValue('--offset-x'),element.style.getPropertyValue('--offset-y')])).toEqual(moved);
+  await page.locator('.tile').click({modifiers:['Alt']});
+  await expect.poll(()=>page.locator('#preview').evaluate(element=>element.classList.contains('can-position'))).toBe(true);
+  const reopened=await page.locator('#preview').boundingBox();
+  if(!reopened)throw new Error('Expected reopened preview bounds');
+  const reopenedCenter={x:reopened.x+reopened.width/2,y:reopened.y+reopened.height/2};
+  const artwork=await page.locator('#preview-art .icon img').boundingBox();
+  if(!artwork)throw new Error('Expected reopened artwork bounds');
+  await page.mouse.move(artwork.x+artwork.width/2,artwork.y+artwork.height/2);await page.mouse.down();await page.mouse.move(reopenedCenter.x+2,reopenedCenter.y+2,{steps:4});
+  await page.keyboard.down('Control');await page.mouse.move(reopenedCenter.x+2,reopenedCenter.y+2,{steps:3});await page.keyboard.up('Control');
+  expect(await page.locator('#preview').evaluate(element=>element.classList.contains('is-snapped'))).toBe(true);
+  expect(await page.locator('#preview-art .icon').evaluate(element=>[element.style.getPropertyValue('--offset-x'),element.style.getPropertyValue('--offset-y')])).toEqual(['0','0']);
+  await page.mouse.up();
   await page.close();
  });
 
@@ -459,7 +1054,8 @@ describe('Yius-tab extension',()=>{
    Element.prototype.animate=function(keyframes,options){
     if(this.matches('.delete-bookmark')&&Array.isArray(keyframes)&&keyframes.length===2){
      const from=keyframes[0] as Keyframe,to=keyframes[1] as Keyframe;
-     window.deleteMotionEvents.push({from:String(from.transform||''),to:String(to.transform||'')});
+     const timing=typeof options==='number'?{duration:options,easing:undefined}:{duration:Number(options?.duration),easing:options?.easing};
+     window.deleteMotionEvents.push({from:String(from.transform||''),to:String(to.transform||''),...timing});
     }
     return animate.call(this,keyframes,options);
    };
@@ -511,7 +1107,7 @@ describe('Yius-tab extension',()=>{
   expect(dragState.ghostCount).toBe(1);
   expect(dragState.controlDisplay).toBe('grid');
   expect(dragState.controlAnimationCount).toBe(1);
-  expect(dragState.controlAnimation).toEqual(['scale(1)','scale(0)']);
+  expect(dragState.controlAnimation).toEqual(['scale(1)','scale(0.62)']);
   expect(dragState.controlMotion).toBe('hiding');
   expect(dragState.controlOpacity).toBe('1');
   expect(dragState.controlOrigin).toContain('12px');
@@ -546,9 +1142,16 @@ describe('Yius-tab extension',()=>{
   expect(returnMotion?.easing).toBe('cubic-bezier(0.65, 0, 0.35, 1)');
   await expect.poll(()=>page.locator('.tile.drag-ghost,.tile.drag-placeholder').count()).toBe(0);
   await expect.poll(()=>page.evaluate(()=>window.deleteMotionEvents.some(event=>event.from==='scale(.62)'&&event.to==='scale(1)'))).toBe(true);
+ expect(await page.evaluate(()=>window.deleteMotionEvents.find(event=>event.from==='scale(.62)'&&event.to==='scale(1)'))).toMatchObject({duration:180,easing:'cubic-bezier(.65,0,.35,1)'});
   await expect.poll(()=>page.locator('.delete-bookmark').first().evaluate(element=>element.dataset.deleteMotion)).toBe('shown');
   await expect.poll(()=>page.evaluate(()=>[...document.querySelectorAll<HTMLElement>('#grid > .tile')].sort((a,b)=>parseFloat(a.style.getPropertyValue('--tile-x'))-parseFloat(b.style.getPropertyValue('--tile-x'))).map(tile=>tile.querySelector('.label')?.textContent||'')[0])).toBe(initialOrder[1]);
   expect(await page.locator('#grid').getAttribute('class')).toContain('batch-mode');
+ await page.keyboard.press('Escape');
+ await expect.poll(()=>page.evaluate(()=>window.deleteMotionEvents.some(event=>event.from==='scale(1)'&&event.to==='scale(.62)'))).toBe(true);
+ expect(await page.evaluate(()=>window.deleteMotionEvents.find(event=>event.from==='scale(1)'&&event.to==='scale(.62)'))).toMatchObject({duration:180,easing:'cubic-bezier(.65,0,.35,1)'});
+ await expect.poll(()=>page.locator('#grid').getAttribute('class')).not.toContain('batch-mode');
+  await page.locator('body').click({position:{x:4,y:200},modifiers:['Alt','Shift']});
+  await expect.poll(()=>page.locator('#grid').getAttribute('class')).toContain('batch-mode');
   const releaseBox=await page.locator('.tile').first().boundingBox();
   expect(releaseBox).not.toBeNull();
   await page.mouse.move(releaseBox!.x+releaseBox!.width/2,releaseBox!.y+releaseBox!.height/2);
@@ -623,7 +1226,28 @@ describe('Yius-tab extension',()=>{
   await page.close();
  });
 
- it('inspects compositor frame events during drag',async()=>{
+ it('keeps batch animation cadence at fractional display scaling',async()=>{
+  await clearSites();
+  await seedSites(24,`Scaled animation ${Date.now()}`);
+  const page=await context.newPage();
+  await page.setViewportSize({width:1800,height:900});
+  await page.goto(extensionURL('newtab/index.html'));
+  await expect.poll(()=>page.locator('.tile').count()).toBe(24);
+  const cdp=await page.context().newCDPSession(page);
+  for(const scale of [1.1,1.2]){
+   await cdp.send('Emulation.setDeviceMetricsOverride',{width:1800,height:900,deviceScaleFactor:scale,mobile:false});
+   const grid=page.locator('#grid');
+   const classes=await grid.getAttribute('class');
+   if(!classes?.includes('batch-mode'))await page.locator('body').click({position:{x:4,y:200},modifiers:['Alt','Shift']});
+   await expect.poll(()=>grid.getAttribute('class')).toContain('batch-mode');
+   const cadence=await sampleFrameCadence(page,40);
+   expect(cadence.average).toBeLessThan(25);
+   expect(cadence.p95).toBeLessThan(34);
+  }
+  await page.close();
+ });
+
+ it.skipIf(process.env.HEADLESS==='1')('inspects compositor frame events during drag',async()=>{
   await clearSites();
   await seedSites(24,`Compositor drag ${Date.now()}`);
   const page=await context.newPage();

@@ -1,8 +1,7 @@
 import {focusMenuItem} from '../../ui/components/menu-focus.js';
-import {applyIconBoundary} from './icon-motion.js';
 
 import {t} from './i18n.js';
-export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,beforeOpen=()=>{}}){
+export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,beforeOpen=()=>{},ensureAccess=async()=>true}){
  const categories=[['auto','bestQuality'],['website','candidateIcon'],['third-party','thirdParty'],['app-store','appStore'],['upload','localImage']];
  const branches=new Set(['website','third-party','app-store']),rootButtons=new Map(),urls=new WeakMap(),fades=new WeakMap();
  const wrap=document.createElement('div');wrap.className='dropdown source-dropdown';
@@ -12,7 +11,7 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
  trigger.append(label,chevron());select.hidden=true;select.after(wrap);wrap.append(trigger);
  function panel(id,extra){const el=document.createElement('div');el.id=id;el.className='select-menu source-popover '+extra;el.setAttribute('role','menu');el.setAttribute('popover','manual');el.setAttribute('aria-labelledby','source-label');el.hidden=true;dialog.append(el);return el;}
  const menu=panel('source-menu','source-root'),child=panel('source-submenu','source-child');
- let opened=false,branch=null,request=0,rootExit=0,childExit=0;
+ let opened=false,branch=null,request=0,rootExit=0,childExit=0,disabled=false;
  function category(){const value=current();return ['auto','upload','third-party','app-store'].includes(value)?value:'website';}
  function reveal(el){clearTimeout(el===menu?rootExit:childExit);fades.get(el)?.cancel();fades.delete(el);el.style.pointerEvents='';el.hidden=false;el.classList.remove('menu-closing');if(!el.matches(':popover-open'))el.showPopover();}
  function conceal(el,instant=false){if(el.hidden)return;const done=()=>{if(el.matches(':popover-open'))el.hidePopover();el.hidden=true;el.classList.remove('menu-closing');};if(instant){fades.get(el)?.cancel();fades.delete(el);done();return;}if(fades.has(el))return;el.style.pointerEvents='none';const fade=el.animate([{opacity:getComputedStyle(el).opacity},{opacity:0}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:140,easing:'ease-out',fill:'forwards'});fades.set(el,fade);fade.finished.catch(()=>{}).then(()=>{if(fades.get(el)===fade){done();fades.delete(el);fade.cancel();}});}
@@ -42,7 +41,8 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
  function message(text,loading=false){child.replaceChildren();const back=document.createElement('button');back.className='source-back';back.type='button';back.textContent='‹ '+t(categories.find(([kind])=>kind===branch)?.[1]||'iconSource');back.onclick=()=>hideChild(true);child.append(back);const status=document.createElement('div');status.className='source-empty';status.setAttribute('role','status');status.textContent=loading?'':text;if(loading){status.classList.add('is-loading');status.setAttribute('aria-label',t('loadingIcon'));status.setAttribute('aria-busy','true');}child.append(status);position();}
  function renderItems(items,kind){const previousHeight=child.offsetHeight,previousTop=child.getBoundingClientRect().top;const savedFocus=document.activeElement?.dataset.candidate;child.replaceChildren();const back=document.createElement('button');back.type='button';back.className='source-back';back.textContent='‹ '+t(categories.find(([value])=>value===kind)[1]);back.onclick=()=>hideChild(true);child.append(back);
   for(const [index,item]of items.entries()){const button=document.createElement('button');button.type='button';button.className='source-candidate';button.setAttribute('role','menuitemradio');button.setAttribute('aria-checked',String(kind==='website'?current()===item.url:category()===kind&&item.selected));button.dataset.candidate=String(index);button.tabIndex=-1;
-   const thumbnail=document.createElement('span');thumbnail.className='source-thumbnail';thumbnail.style.backgroundColor=item.background||'transparent';const img=new Image();img.alt='';img.draggable=false;img.referrerPolicy='no-referrer';if(item.blob){if(!urls.has(item.blob))urls.set(item.blob,URL.createObjectURL(item.blob));img.src=urls.get(item.blob);}else if(item.glyph){thumbnail.textContent=item.glyph;}thumbnail.append(img);img.decode().then(()=>applyIconBoundary(thumbnail,img)).catch(()=>applyIconBoundary(thumbnail,null));
+   const thumbnail=document.createElement('span');thumbnail.className='source-thumbnail';thumbnail.style.setProperty('--tile-bg',item.background||'transparent');
+   if(item.blob){const img=new Image();img.alt='';img.draggable=false;img.referrerPolicy='no-referrer';if(!urls.has(item.blob))urls.set(item.blob,URL.createObjectURL(item.blob));img.src=urls.get(item.blob);thumbnail.append(img);}else if(item.glyph)thumbnail.textContent=item.glyph;
    const text=document.createElement('span');text.className='source-candidate-text';const dimensions=`${item.width} × ${item.height}`;text.textContent=dimensions;
    if(kind==='app-store'){const app=document.createElement('span');app.className='source-app-name';app.textContent=item.appName||t('appStore');const size=document.createElement('span');size.className='source-dimensions';size.textContent=dimensions+(item.regions?.length?' · '+item.regions.map(region=>t(region==='cn'?'chinaStore':'usStore')).join(' / '):item.region?' · '+t(item.region==='cn'?'chinaStore':'usStore'):'');text.replaceChildren(app,size);}
    button.title=item.appName?item.appName+' · '+dimensions:dimensions;button.setAttribute('aria-label',button.title);button.append(thumbnail,text);button.onclick=()=>selectItem(kind,item);child.append(button);
@@ -51,16 +51,19 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
   position();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)child.animate([{height:previousHeight+'px',top:previousTop+'px'},{height:child.offsetHeight+'px',top:child.getBoundingClientRect().top+'px'}],{duration:160,easing:'cubic-bezier(.2,.75,.2,1)'});if(savedFocus)child.querySelector(`[data-candidate="${savedFocus}"]`)?.focus({preventScroll:true});
  }
  async function browse(kind,focus=false){if(!opened)open();const token=++request,branchButton=rootButtons.get(kind);if(!branchButton)return;branch=kind;for(const [key,button]of rootButtons){button.classList.toggle('is-browsing',key===kind);if(branches.has(key))button.setAttribute('aria-expanded',String(key===kind));}branchButton.setAttribute('aria-busy','true');reveal(child);message('',true);
-  try{const items=await loadCandidates(kind);if(token!==request||!opened)return;renderItems(items,kind);if(focus)focusMenuItem(child.querySelector('.source-candidate'));}
+  try{if(!await ensureAccess(kind))throw new Error('hostPermission');const items=await loadCandidates(kind);if(token!==request||!opened)return;renderItems(items,kind);if(focus)focusMenuItem(child.querySelector('.source-candidate'));}
   catch(error){
-   if(token===request&&opened)message(error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));
+   if(token===request&&opened)message(error.message==='hostPermission'?t('hostPermission'):error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));
   }
   finally{if(token===request)branchButton.removeAttribute('aria-busy');}
  }
  child.onkeydown=e=>{const buttons=[...child.querySelectorAll('.source-candidate')];if(navigate(e,buttons))return;if(['ArrowLeft','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();hideChild(true);}else if(e.key==='Tab')close();};
- function open(){beforeOpen();opened=true;sync();reveal(menu);position();trigger.setAttribute('aria-expanded','true');focusMenuItem(rootButtons.get(category()));}
- trigger.onclick=()=>opened?close():open();trigger.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open();}else if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();close(true);}};
+ function open(){if(disabled)return;beforeOpen();opened=true;sync();reveal(menu);position();trigger.setAttribute('aria-expanded','true');focusMenuItem(rootButtons.get(category()));}
+ function setDisabled(value){
+  disabled=Boolean(value);select.disabled=disabled;trigger.disabled=disabled;trigger.setAttribute('aria-disabled',String(disabled));wrap.classList.toggle('is-disabled',disabled);if(disabled)close();
+ }
+ trigger.onclick=()=>disabled?undefined:opened?close():open();trigger.onkeydown=e=>{if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();open();}else if(e.key==='Escape'&&opened){e.preventDefault();e.stopPropagation();close(true);}};
  document.addEventListener('pointerdown',e=>{if(opened&&!wrap.contains(e.target)&&!menu.contains(e.target)&&!child.contains(e.target))close();});
  addEventListener('resize',position);document.addEventListener('scroll',position,true);dialog.addEventListener('close',()=>{close();clearTimeout(rootExit);clearTimeout(childExit);conceal(menu,true);conceal(child,true);});
- sync();return {sync,close,browse,isOpen:()=>opened};
+ sync();return {sync,close,browse,setDisabled,isOpen:()=>opened};
 }

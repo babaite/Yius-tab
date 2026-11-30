@@ -21,6 +21,8 @@ function report(){
  const buttons=[...document.querySelectorAll('#cloud-status-card > .actions button')].map(button=>({id:button.id,text:button.textContent,disabled:button.disabled}));
  const card=document.getElementById('cloud-status-card');
  const feedback=document.getElementById('sync-feedback');
+ const content=[document.querySelector('#cloud-status-card > h2'),document.querySelector('#cloud-status-card > .actions'),feedback,document.getElementById('sync-delete-guard')].filter(element=>element&&!element.hidden);
+ const contentBottom=Math.max(...content.map(element=>element.getBoundingClientRect().bottom));
  const result={
   scenario:scenario.id,
   choice:view.needsChoice(view.current()),
@@ -29,6 +31,7 @@ function report(){
   heading:document.querySelector('h2').textContent,
   statusText:document.getElementById('sync-status').textContent,
   cardHeight:card.getBoundingClientRect().height,
+  bottomGap:card.getBoundingClientRect().bottom-contentBottom,
   feedbackHeight:feedback.clientHeight,
   feedbackScrollHeight:feedback.scrollHeight,
   language:language()

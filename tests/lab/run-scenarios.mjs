@@ -30,7 +30,7 @@ function syncFailure(scenario,result,{checkButtons=true}={}){
  if(checkButtons&&JSON.stringify(labels)!==JSON.stringify(scenario.expectedButtons))errors.push(`buttons=${labels.join(' / ')}`);
  if(labels.length!==2)errors.push(`buttonCount=${labels.length}`);
  if(!result.heading)errors.push('card heading missing');
- if(result.cardHeight!==336)errors.push(`cardHeight=${result.cardHeight}`);
+ if(result.bottomGap>32.5)errors.push(`bottomGap=${result.bottomGap}`);
  if(result.feedbackScrollHeight>result.feedbackHeight+1)errors.push('feedback overflow');
  if(result.statusText.includes('['))errors.push('internal code visible');
  return errors;
