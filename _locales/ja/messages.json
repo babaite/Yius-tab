@@ -12,13 +12,13 @@
     "message": "同期の診断"
   },
   "syncRecover": {
-    "message": "クラウドからサイトとアイコンを復元"
+    "message": "ドライブからウェブサイトとアイコンを戻す"
   },
   "syncEmptyGuard": {
-    "message": "空の設定による上書きを停止しました。クラウドから復元してください。"
+    "message": "ウェブサイトが空のため、ドライブのサイトを消さないようにアップロードを止めました。サイトを戻すか、ドライブから再ダウンロードしてください。"
   },
   "syncNoRecovery": {
-    "message": "現在と直前のクラウド版にサイトがありません。クラウドのファイル履歴を確認してください。"
+    "message": "ドライブの現在版と前の版のどちらにもウェブサイトがありません。ドライブの履歴からバックアップを戻してください。"
   },
   "appStore": {
     "message": "Apple App Store"
@@ -36,10 +36,10 @@
     "message": "米国"
   },
   "noWebsiteIcon": {
-    "message": "サイトアイコンが見つかりません。"
+    "message": "このウェブサイトで使えるアイコンが見つかりません。"
   },
   "noAppStoreIcon": {
-    "message": "一致する App Store アプリがありません。"
+    "message": "使える App Store アイコンが見つかりません。"
   },
   "iconSettings": {
     "message": "アイコン設定"
@@ -105,10 +105,10 @@
     "message": "一括モード：Option / Alt クリックで1件だけ削除します。Escape で終了します。"
   },
   "openFailed": {
-    "message": "このアドレスを開けません。ブックマークの URL を確認してください。"
+    "message": "このウェブサイトを開けません。ブックマークの住所を確認してください。"
   },
   "orderFailed": {
-    "message": "並び順を保存できませんでした。もう一度お試しください。"
+    "message": "新しい順番を保存できませんでした。もう一度お試しください。"
   },
   "missingFolder": {
     "message": "Chrome のブックマークに「New tab」フォルダを作成し、サイトを追加してください。"
@@ -117,7 +117,7 @@
     "message": "ブックマーク マネージャーの「その他のブックマーク → Yiu's tab」にサイトを追加してください。フォルダの移動・名前の変更は可能です。ID ブックマークは残してください。"
   },
   "bookmarksFailed": {
-    "message": "ブックマークを読み込めません。新しいタブを開き直してください。"
+    "message": "ブックマークを読み込めません。この新しいタブを閉じて、もう一度開いてください。"
   },
   "candidateIcon": {
     "message": "サイトアイコン"
@@ -132,37 +132,37 @@
     "message": "アイコンを取得中"
   },
   "fetchFailed": {
-    "message": "アイコンを取得できません。しばらくしてからお試しください。"
+    "message": "アイコンを読み込めませんでした。しばらくしてからもう一度お試しください。"
   },
   "noThirdPartyIcon": {
-    "message": "外部サービスに高解像度のアイコンがありません。"
+    "message": "この取得元で使えるアイコンが見つかりません。"
   },
   "imageLoaded": {
     "message": "画像を読み込みました。保存すると適用されます。"
   },
   "saveFailed": {
-    "message": "保存できませんでした。もう一度お試しください。"
+    "message": "設定を保存できませんでした。もう一度お試しください。"
   },
   "extensionOnly": {
-    "message": "このフォルダを Chrome 拡張機能として読み込み、新しいタブを開いてください。"
+    "message": "先に Yiu's tab を拡張機能として読み込んでから、新しいタブを開いてください。"
   },
   "fileTooLarge": {
-    "message": "ファイルが大きすぎます。"
+    "message": "ファイルが大きすぎます。小さいファイルを選んでください。"
   },
   "emptyResponse": {
-    "message": "サーバーの応答が空です。"
+    "message": "アイコンのサイトから画像が返りませんでした。別の取得元をお試しください。"
   },
   "imageTooLarge": {
-    "message": "画像は {max} MB 以下にしてください。"
+    "message": "画像は {max} MB 以下にしてください。小さい画像を選んでください。"
   },
   "imageTimeout": {
-    "message": "画像の読み込みがタイムアウトしました。"
+    "message": "画像の読み込みに時間がかかりすぎました。しばらくしてからお試しください。"
   },
   "imageUnreadable": {
-    "message": "画像を読み込めません。"
+    "message": "この画像を開けません。別の画像を選んでください。"
   },
   "httpError": {
-    "message": "サーバーが HTTP {code} を返しました。"
+    "message": "アイコンのサイトで一時的な問題が起きました。しばらくしてからお試しください。"
   },
   "svLabel": {
     "message": "彩度と明るさ"
@@ -255,19 +255,19 @@
     "message": "処理中…"
   },
   "operationFailed": {
-    "message": "操作に失敗しました：{detail}"
+    "message": "操作を完了できませんでした。もう一度お試しください。"
   },
   "invalidBackup": {
-    "message": "設定形式が無効か、画像データが不完全です。"
+    "message": "このファイルは設定のバックアップとして使えません。Yiu's tab から書き出したファイルを選んでください。"
   },
   "backupTooLarge": {
-    "message": "設定ファイルの上限は 64 MB です。"
+    "message": "バックアップファイルが大きすぎます。64 MB 以下にしてください。"
   },
   "invalidTemplate": {
-    "message": "HTTP(S) の取得先とドメインまたは URL のプレースホルダーを指定してください。"
+    "message": "{domain} または {url} を含む画像サイトの住所を入力してください。"
   },
   "invalidCloudURL": {
-    "message": "認証情報を含めずに HTTPS ファイルの完全な URL を入力してください。"
+    "message": "完全な HTTPS ドライブファイルの住所を入力してください。住所にアカウントやパスワードを書かないでください。"
   },
   "cloudSettings": {
     "message": "クラウド同期"
@@ -354,7 +354,7 @@
     "message": "クラウドを保持"
   },
   "syncConflictHint": {
-    "message": "同じ項目が複数端末で変更されました。他の変更は保持しています。競合項目に使う値を選んでください。"
+    "message": "同じ項目がこのパソコンとドライブの両方で変更されました。残す側を選んでください。"
   },
   "syncDisabled": {
     "message": "自動同期はオフです"
@@ -372,49 +372,49 @@
     "message": "変更を端末に保存しました。同期待ちです"
   },
   "syncConflict": {
-    "message": "競合があります。使用する値を選んでください"
+    "message": "同じ項目がこのパソコンとドライブの両方で変更されました。残す側を選んでください。"
   },
   "syncOffline": {
-    "message": "ネットワークに接続できません。変更を保持し、自動的に再試行します。"
+    "message": "ネットワークにつながっていません。変更はこのパソコンに保存済みで、オンラインになると自動で再試行します。"
   },
   "syncAuth": {
-    "message": "認証またはアクセスに失敗しました。アカウントとアプリパスワードを確認してください。"
+    "message": "ドライブのアカウントまたはアプリパスワードが違います。もう一度入力してください。"
   },
   "syncUnsupported": {
-    "message": "クラウドのバージョン検証に失敗しました（ETag・条件付き書き込み）。ローカル設定を保持します。"
+    "message": "このドライブでは同期ファイルを安全に保存できません。オンライン変更に対応したドライブを使ってください。"
   },
   "syncFolder": {
-    "message": "アイコンの保存先を作成できません。親フォルダーと書き込み権限を確認してください。"
+    "message": "ドライブに書き込めるフォルダーがありません。同期先の住所を確認してください。"
   },
   "syncInvalidData": {
-    "message": "クラウドの形式が非対応か画像検証に失敗しました。元のファイルは上書きしません。"
+    "message": "ドライブの同期ファイルが不完全か壊れています。元のファイルは上書きしません。"
   },
   "syncTooLarge": {
-    "message": "設定または画像が同期サイズの上限を超えています。"
+    "message": "同期する内容が大きすぎます。高画質画像を減らしてからお試しください。"
   },
   "syncRemember": {
-    "message": "バックグラウンド同期には端末への認証情報の保存が必要です。"
+    "message": "自動同期には、ドライブのアカウントとアプリパスワードをこのパソコンに保存する必要があります。"
   },
   "syncHTTP": {
-    "message": "クラウドの処理に失敗しました。自動的に再試行します。"
+    "message": "ドライブが操作を完了できませんでした。しばらくしてからお試しください。"
   },
   "syncAsset": {
-    "message": "一部の画像を取得できません。端末の設定を保持し、自動的に再試行します。"
+    "message": "一部のアイコンをダウンロードできませんでした。このパソコンの内容は変わらず、後で自動的に再試行します。"
   },
   "syncBusy": {
-    "message": "クラウドの整理中です。まもなく自動で再試行します。"
+    "message": "ドライブでファイルを整理中です。しばらくしてからお試しください。"
   },
   "syncRace": {
-    "message": "他の端末が更新しました。再確認して統合します。"
+    "message": "別の端末が変更しました。再確認するまでお待ちください。"
   },
   "syncLocalChanged": {
-    "message": "新しい変更を保存中です。まもなく同期します。"
+    "message": "新しい変更がありました。まもなく保存します。"
   },
   "syncFailed": {
-    "message": "同期は未完了です。端末の変更は保持されています。"
+    "message": "同期は完了しませんでした。このパソコンの内容は残っています。"
   },
   "syncIncompleteApply": {
-    "message": "ローカル変更の適用が完了していません。復旧ジャーナルを保存し、自動的に再試行します。"
+    "message": "このパソコンの設定をすべて保存できませんでした。もう一度試します。"
   },
   "syncLastTime": {
     "message": "最終同期：{time}"
@@ -423,28 +423,28 @@
     "message": "プレビューはクラウドに接続しません。拡張機能で同期を設定してください。"
   },
   "syncFormat": {
-    "message": "クラウドの形式が非対応です。新しい空の設定ファイル URL を指定してください。元のファイルは保持します。"
+    "message": "ドライブのファイルは Yiu's tab の同期ファイルではありません。新しい空のファイル住所を使ってください。"
   },
   "noticeSyncing": {
     "message": "クラウド同期中"
   },
   "noticeOffline": {
-    "message": "ネットワーク未接続"
+    "message": "ネットワークにつながっていません"
   },
   "noticeFailed": {
-    "message": "クラウド同期に失敗"
+    "message": "ドライブ同期を完了できませんでした"
   },
   "noticeError": {
-    "message": "クラウド同期エラー"
+    "message": "ドライブ同期で問題が起きました"
   },
   "noticeLocalRetry": {
-    "message": "端末の設定を保持し、自動で再試行します。"
+    "message": "このパソコンの内容は残っています。自動でもう一度試します。"
   },
   "noticeUsingLocal": {
-    "message": "端末の設定を使用しています。設定で同期を確認してください。"
+    "message": "このパソコンの内容を使っています。ドライブ接続を確認してください。"
   },
   "syncNetworkFailure": {
-    "message": "クラウドに接続できません。端末の変更を保持し、自動で再試行します。"
+    "message": "ドライブにつながりません。変更は保存済みで、後で自動的に再試行します。"
   },
   "shortcutCanvas": {
     "message": "空白部分をクリックして設定を開く"
@@ -456,63 +456,66 @@
     "message": "同期診断をダウンロード"
   },
   "folderMarkerDuplicate": {
-    "message": "{count} 個の重複マーカーを検出しました。ブックマークを確認してください。"
+    "message": "同じブックマークフォルダーの印が {count} 個あります。ブックマークを確認してください。"
   },
   "deleteBookmark": {
     "message": "「{title}」を削除"
   },
   "deleteFailed": {
-    "message": "削除できなかったため、グリッドに戻しました。"
+    "message": "ウェブサイトを削除できなかったため、元の場所に戻しました。"
   },
   "syncNowAction": {
     "message": "今すぐ同期"
   },
   "syncResetLogId": {
-    "message": "理由：リモート履歴 ID が変わりました。"
+    "message": "ドライブの同期ファイルが入れ替わりました。"
   },
   "syncResetEmptyLog": {
-    "message": "理由：リモートの変更履歴が空になりました。"
+    "message": "ドライブの同期履歴が空になりました。"
   },
   "syncResetCursorOverrun": {
-    "message": "理由：ローカルカーソルがリモート履歴の長さを超えています。"
+    "message": "ドライブの記録がこのパソコンより少なくなっています。"
   },
   "syncResetPrefixMismatch": {
-    "message": "理由：リモート履歴の前部がローカル基準と一致しません。"
+    "message": "ドライブの記録が変更されています。"
   },
   "syncResetLastChangeMismatch": {
-    "message": "理由：ローカルカーソル位置のリモート変更が基準と一致しません。"
+    "message": "ドライブの最後の記録が変わりました。"
   },
   "syncTestConnection": {
-    "message": "接続をテスト"
+    "message": "ドライブ接続を確認"
   },
   "syncTesting": {
-    "message": "接続をテスト中…"
+    "message": "ドライブ接続を確認中…"
   },
   "syncReachable": {
-    "message": "接続できます"
+    "message": "ドライブにつながります"
   },
   "syncUnreachable": {
-    "message": "接続できません"
+    "message": "ドライブにつながりません"
   },
   "syncLatency": {
-    "message": "往復遅延：{ms} ms"
+    "message": "確認に {ms} ミリ秒かかりました"
   },
   "syncConflictCount": {
-    "message": "未処理の競合：{count}"
+    "message": "{count} 件の選択が必要です"
   },
   "syncDeleteGuard": {
-    "message": "今回は {count} 件を削除するため、安全上限 {limit} 件を超えます。"
+    "message": "今回は {count} 件のウェブサイトを削除します。安全な上限 {limit} 件を超えるため、確認してから続けてください。"
   },
   "syncConfirmDelete": {
     "message": "削除を確認して続行"
   },
   "syncRemoteMissing": {
-    "message": "クラウドの変更履歴が突然見つからないため、ローカル削除を停止しました。"
+    "message": "ドライブの同期ファイルが見つかりません。このパソコンの内容は消していません。"
   },
   "syncIncompleteListing": {
-    "message": "クラウドの PROPFIND 応答が空または不完全なため同期を停止しました。"
+    "message": "ドライブから完全なファイル一覧が返らなかったため、同期を止めました。"
   },
   "syncRemoteReset": {
-    "message": "クラウドの変更履歴がリセットまたは短縮されたため、ローカルデータを保護しました。"
+    "message": "ドライブの同期履歴とこのパソコンの記録が合いません。上書きしないため、同期を止めています。"
+  },
+  "syncRecoveryCount": {
+    "message": "このパソコンの内容とドライブの内容のどちらを残すか選んでください。"
   }
 }

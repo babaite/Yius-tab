@@ -81,6 +81,14 @@ describe('sync preference and blob materialization',()=>{
   expect(result.data.records[siteURL].items).toHaveLength(12);
  });
 
+ it('keeps unconfirmed preview icons out of the cloud snapshot',async()=>{
+  const localStore=storage({settings:{},prefs:{},order:[]}),bookmarks=bookmarkAPI(),itemRef=vi.fn(async item=>item);
+  const capture=createBookmarkSnapshot({api:{storage:{local:localStore},bookmarks},readRecords:async()=>[{key:siteURL,value:{...record(),preview:true}}],itemRef});
+  const result=await capture.capture({idMap:{'bookmark-site':siteId},iconIds:{},entityIds:{},base:undefined},{...emptyData(),sites:{}});
+  expect(result.data.records[siteURL]).toBeUndefined();
+  expect(itemRef).not.toHaveBeenCalled();
+ });
+
  it('does not write default preference back to local storage',async()=>{
   const localStore=storage({settings:{},prefs:{},order:[]}),bookmarks=bookmarkAPI();
   const data:any=emptyData();data.sites[siteId]={title:'Example',url:siteURL,preference:{appearance:'image',color:null,customColor:false,scale:100,source:'auto',offsetX:0,offsetY:0,customized:false}};data.order=[siteId];

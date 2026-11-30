@@ -15,7 +15,7 @@ import {createSyncNotices} from './notices.js';
 import {thirdPartyURL} from './settings.js';
 import {t,uiError,setText,applyTranslations} from './i18n.js';
 import {updateThemeIcons} from './theme.js';
-import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fallbackColor,dbReadMiss,dbStoreMiss,dbPruneMisses} from './icons.js';
+import {cached,store,commit,readRecords,discover,download,localIcon,appStoreMatches,fallbackColor,dbReadMiss,dbStoreMiss,dbPruneMisses} from './icons.js';
 import {createColorPicker} from './color-picker.js';
 import {computeGridWindow,gridIndexAtPoint,gridPosition} from './virtual-grid.js';
 import {concealDeleteControl,showDeleteControl,hideDeleteControl} from './delete-control-motion.js';
@@ -271,7 +271,7 @@ const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPrune
 missCache.prune().catch(()=>{});
 function recordIconDiagnostic(entry){iconDiagnostics=appendIconDiagnostic(iconDiagnostics,entry);console.warn('Yius-tab icon diagnostic',entry);chrome.storage.local.set({iconDiagnostics}).catch(()=>{});}
 const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:b=>redrawIcon(b,!pinnedIcon(b)),onDiagnostic:recordIconDiagnostic,missCache});
-const {getRecord}=acquisitionService;
+const {getRecord,whenIdle}=acquisitionService;
 const iconEditor=createIconEditor({records,store,localIcon});
 
 async function load({refreshRecords=false}={}){const v=++loadVersion;try{
@@ -371,7 +371,7 @@ $('reset').onclick=async()=>{
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
 };
-$('form').onsubmit=async e=>{e.preventDefault();const b=active,next={...prefs,[b.id]:{...draft,customized:true}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
+$('form').onsubmit=async e=>{e.preventDefault();const b=active,next={...prefs,[b.id]:{...draft,customized:true}};try{await whenIdle(b.url);const iconRecord=records.get(b.url);if(iconRecord){const committed=await commit(b.url,iconRecord);records.set(b.url,committed);}await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
 function requestVirtualRender({animateLayout=false}={}){
  if(animateLayout)pendingLayoutAnimation=true;

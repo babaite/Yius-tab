@@ -62,4 +62,17 @@ describe('icon acquisition persistence',()=>{
   const result=await service.getRecord({id:'1',title:'Example',url:pageURL},false,'auto');
   expect(result.items?.some(item=>item.url===iconURL)).toBe(true);
  });
+
+ it('coalesces repeated fetches for the same site and source',async()=>{
+  let release:()=>void=()=>{};const gate=new Promise<void>(resolve=>{release=resolve;}),store=vi.fn(async(_key,value)=>({...value,preview:true})),discover=vi.fn(async()=>{await gate;return {items:[{glyph:'E',background:'#000',foreground:'#fff',url:'https://example.com/icon'}],newMisses:[],unknownSources:[],unknown:false};});
+  const service=createIconAcquisition({records:new Map(),cached:async()=>null,store,discover,download:vi.fn(),appStoreMatches:vi.fn(),thirdPartyURL:async()=>null,uiError:(key:any)=>Object.assign(new Error(key),{uiKey:key}),getSource:()=>'auto',onRecord:vi.fn(),missCache:{isMiss:async()=>false,rememberMany:async()=>{}},now:()=>100});
+  const bookmark={id:'1',title:'Example',url:'https://example.com/'};
+  const first=service.getRecord(bookmark,true,'auto'),second=service.getRecord(bookmark,true,'auto');
+  release();
+  const [one,two]=await Promise.all([first,second]);
+  expect(discover).toHaveBeenCalledOnce();
+  expect(store).toHaveBeenCalledOnce();
+  expect(two).toBe(one);
+  expect(one.preview).toBe(true);
+ });
 });

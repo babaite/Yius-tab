@@ -12,13 +12,13 @@
     "message": "동기화 진단"
   },
   "syncRecover": {
-    "message": "클라우드에서 사이트와 아이콘 복원"
+    "message": "드라이브에서 웹사이트와 아이콘 복원"
   },
   "syncEmptyGuard": {
-    "message": "빈 설정 덮어쓰기를 차단했습니다. 클라우드에서 복원하세요."
+    "message": "웹사이트 목록이 비어 있어 드라이브의 사이트를 지우지 않도록 업로드를 멈췄습니다. 사이트를 찾거나 드라이브에서 다시 다운로드하세요."
   },
   "syncNoRecovery": {
-    "message": "현재 및 이전 클라우드 버전에 사이트가 없습니다. 클라우드 파일 기록에서 복원하세요."
+    "message": "드라이브의 현재 버전과 이전 버전 모두 웹사이트가 없습니다. 드라이브의 이전 버전에서 백업을 복원하세요."
   },
   "appStore": {
     "message": "Apple App Store"
@@ -36,10 +36,10 @@
     "message": "미국"
   },
   "noWebsiteIcon": {
-    "message": "사이트 아이콘을 찾을 수 없습니다."
+    "message": "이 웹사이트에서 사용할 수 있는 아이콘을 찾지 못했습니다."
   },
   "noAppStoreIcon": {
-    "message": "일치하는 App Store 앱을 찾을 수 없습니다."
+    "message": "사용할 수 있는 App Store 아이콘을 찾지 못했습니다."
   },
   "iconSettings": {
     "message": "아이콘 설정"
@@ -105,10 +105,10 @@
     "message": "일괄 모드: Option/Alt 키를 누르고 클릭하면 한 개만 삭제됩니다. Escape로 종료합니다."
   },
   "openFailed": {
-    "message": "주소를 열 수 없습니다. 북마크의 URL을 확인하세요."
+    "message": "이 웹사이트를 열 수 없습니다. 북마크 주소를 확인하세요."
   },
   "orderFailed": {
-    "message": "순서를 저장하지 못했습니다. 다시 시도하세요."
+    "message": "새 순서가 저장되지 않았습니다. 다시 시도하세요."
   },
   "missingFolder": {
     "message": "Chrome 북마크에 “New tab” 폴더를 만들고 사이트를 추가하세요."
@@ -117,7 +117,7 @@
     "message": "북마크 관리자에서 기타 북마크 → Yiu's tab에 사이트를 추가하세요. 폴더를 이동하거나 이름을 바꿔도 됩니다. ID 북마크는 유지하세요."
   },
   "bookmarksFailed": {
-    "message": "북마크를 읽지 못했습니다. 새 탭을 다시 여세요."
+    "message": "북마크를 읽을 수 없습니다. 새 탭을 닫았다가 다시 여세요."
   },
   "candidateIcon": {
     "message": "사이트 아이콘"
@@ -132,37 +132,37 @@
     "message": "아이콘 불러오는 중"
   },
   "fetchFailed": {
-    "message": "아이콘을 불러오지 못했습니다. 나중에 다시 시도하세요."
+    "message": "아이콘을 불러오지 못했습니다. 잠시 후 다시 시도하세요."
   },
   "noThirdPartyIcon": {
-    "message": "외부 소스에서 고해상도 아이콘을 찾지 못했습니다."
+    "message": "이 소스에서 사용할 수 있는 아이콘을 찾지 못했습니다."
   },
   "imageLoaded": {
     "message": "이미지를 불러왔습니다. 저장하면 적용됩니다."
   },
   "saveFailed": {
-    "message": "저장하지 못했습니다. 다시 시도하세요."
+    "message": "설정이 저장되지 않았습니다. 다시 시도하세요."
   },
   "extensionOnly": {
-    "message": "이 폴더를 Chrome 확장 프로그램으로 로드한 다음 새 탭을 여세요."
+    "message": "먼저 Yiu's tab을 확장 프로그램으로 불러온 다음 새 탭을 여세요."
   },
   "fileTooLarge": {
-    "message": "파일이 너무 큽니다."
+    "message": "파일이 너무 큽니다. 더 작은 파일을 선택하세요."
   },
   "emptyResponse": {
-    "message": "서버 응답이 비어 있습니다."
+    "message": "아이콘 웹사이트가 이미지를 보내지 않았습니다. 다른 소스를 사용해 보세요."
   },
   "imageTooLarge": {
-    "message": "이미지는 {max} MB 이하여야 합니다."
+    "message": "이미지는 {max} MB보다 작아야 합니다. 더 작은 이미지를 선택하세요."
   },
   "imageTimeout": {
-    "message": "이미지 로딩 시간이 초과되었습니다."
+    "message": "이미지를 불러오는 데 시간이 너무 오래 걸렸습니다. 잠시 후 다시 시도하세요."
   },
   "imageUnreadable": {
-    "message": "이미지를 읽을 수 없습니다."
+    "message": "이 이미지를 열 수 없습니다. 다른 이미지를 선택하세요."
   },
   "httpError": {
-    "message": "서버에서 HTTP {code}을 반환했습니다."
+    "message": "아이콘 웹사이트에 일시적인 문제가 있습니다. 잠시 후 다시 시도하세요."
   },
   "svLabel": {
     "message": "채도와 밝기"
@@ -255,19 +255,19 @@
     "message": "처리 중…"
   },
   "operationFailed": {
-    "message": "작업 실패: {detail}"
+    "message": "작업을 완료하지 못했습니다. 다시 시도하세요."
   },
   "invalidBackup": {
-    "message": "설정 파일이 잘못되었거나 이미지 데이터가 불완전합니다."
+    "message": "이 파일은 설정 백업으로 사용할 수 없습니다. Yiu's tab에서 내보낸 파일을 선택하세요."
   },
   "backupTooLarge": {
-    "message": "설정 파일은 64 MB를 초과할 수 없습니다."
+    "message": "백업 파일이 너무 큽니다. 64 MB보다 작아야 합니다."
   },
   "invalidTemplate": {
-    "message": "HTTP(S) 주소와 도메인 또는 URL 자리표시자를 사용하세요."
+    "message": "{domain} 또는 {url}이 포함된 이미지 사이트 주소를 입력하세요."
   },
   "invalidCloudURL": {
-    "message": "인증 정보 없이 전체 HTTPS 클라우드 파일 URL을 입력하세요."
+    "message": "전체 HTTPS 드라이브 파일 주소를 입력하세요. 주소에 계정이나 비밀번호를 넣지 마세요."
   },
   "cloudSettings": {
     "message": "클라우드 동기화"
@@ -354,7 +354,7 @@
     "message": "클라우드 유지"
   },
   "syncConflictHint": {
-    "message": "두 기기에서 같은 항목이 변경되었습니다. 다른 변경 내용은 유지됩니다. 충돌 항목에 사용할 값을 선택하세요."
+    "message": "같은 항목이 이 컴퓨터와 드라이브에서 모두 변경되었습니다. 유지할 쪽을 선택하세요."
   },
   "syncDisabled": {
     "message": "자동 동기화가 꺼져 있습니다"
@@ -372,49 +372,49 @@
     "message": "변경 내용이 로컬에 저장되어 동기화 대기 중입니다"
   },
   "syncConflict": {
-    "message": "충돌이 있습니다. 유지할 버전을 선택하세요"
+    "message": "같은 항목이 이 컴퓨터와 드라이브에서 모두 변경되었습니다. 유지할 쪽을 선택하세요."
   },
   "syncOffline": {
-    "message": "네트워크를 사용할 수 없습니다. 로컬 변경을 유지하고 자동으로 재시도합니다."
+    "message": "네트워크에 연결되어 있지 않습니다. 변경 내용은 이 컴퓨터에 저장되었고 연결되면 자동으로 다시 시도합니다."
   },
   "syncAuth": {
-    "message": "인증 또는 접근에 실패했습니다. 계정과 앱 비밀번호를 확인하세요."
+    "message": "드라이브 계정 또는 앱 비밀번호가 맞지 않습니다. 다시 입력하세요."
   },
   "syncUnsupported": {
-    "message": "클라우드 버전 검증에 실패했습니다(ETag 또는 조건부 쓰기). 로컬 설정을 유지합니다."
+    "message": "이 드라이브는 동기화 파일을 안전하게 저장할 수 없습니다. 온라인 변경을 지원하는 드라이브를 사용하세요."
   },
   "syncFolder": {
-    "message": "아이콘 폴더를 만들 수 없습니다. 상위 폴더와 쓰기 권한을 확인하세요."
+    "message": "드라이브에 쓸 수 있는 폴더가 없습니다. 동기화 주소를 확인하세요."
   },
   "syncInvalidData": {
-    "message": "클라우드 형식이 호환되지 않거나 이미지 검증에 실패했습니다. 원본을 덮어쓰지 않습니다."
+    "message": "드라이브의 동기화 파일이 불완전하거나 손상되었습니다. 원본은 덮어쓰지 않습니다."
   },
   "syncTooLarge": {
-    "message": "설정 또는 이미지가 동기화 크기 제한을 초과했습니다."
+    "message": "동기화할 내용이 너무 많습니다. 고해상도 이미지를 줄인 뒤 다시 시도하세요."
   },
   "syncRemember": {
-    "message": "백그라운드 동기화에는 이 기기에 인증 정보를 저장해야 합니다."
+    "message": "자동 동기화를 사용하려면 드라이브 계정과 앱 비밀번호를 이 컴퓨터에 저장해야 합니다."
   },
   "syncHTTP": {
-    "message": "클라우드가 요청을 완료하지 못했습니다. 자동으로 재시도합니다."
+    "message": "드라이브가 작업을 완료하지 못했습니다. 잠시 후 다시 시도하세요."
   },
   "syncAsset": {
-    "message": "일부 아이콘을 다운로드할 수 없습니다. 로컬 설정을 유지하고 자동으로 재시도합니다."
+    "message": "일부 아이콘을 다운로드하지 못했습니다. 이 컴퓨터의 내용은 바뀌지 않으며 나중에 자동으로 다시 시도합니다."
   },
   "syncBusy": {
-    "message": "클라우드 파일 정리 중입니다. 잠시 후 자동으로 재시도합니다."
+    "message": "드라이브에서 파일을 정리 중입니다. 잠시 후 다시 시도하세요."
   },
   "syncRace": {
-    "message": "다른 기기가 방금 업데이트했습니다. 다시 확인하고 병합합니다."
+    "message": "다른 기기가 방금 변경했습니다. 다시 확인할 때까지 기다려 주세요."
   },
   "syncLocalChanged": {
-    "message": "새 변경 내용을 저장 중입니다. 잠시 후 동기화합니다."
+    "message": "내용을 다시 변경했습니다. 잠시 후 저장합니다."
   },
   "syncFailed": {
-    "message": "동기화가 완료되지 않았습니다. 로컬 변경 내용은 유지됩니다."
+    "message": "동기화를 완료하지 못했습니다. 이 컴퓨터의 내용은 그대로 있습니다."
   },
   "syncIncompleteApply": {
-    "message": "로컬 변경 적용이 완료되지 않았습니다. 복구 저널을 저장했으며 자동으로 재시도합니다."
+    "message": "이 컴퓨터의 설정을 모두 저장하지 못했습니다. 다시 시도합니다."
   },
   "syncLastTime": {
     "message": "최근 동기화: {time}"
@@ -423,28 +423,28 @@
     "message": "미리보기는 클라우드에 연결하지 않습니다. 확장 프로그램에서 동기화를 설정하세요."
   },
   "syncFormat": {
-    "message": "클라우드 파일 형식이 호환되지 않습니다. 새 빈 설정 파일 URL을 사용하세요. 원본은 유지됩니다."
+    "message": "드라이브의 파일은 Yiu's tab 동기화 파일이 아닙니다. 새 빈 파일 주소를 사용하세요."
   },
   "noticeSyncing": {
     "message": "클라우드 동기화 중"
   },
   "noticeOffline": {
-    "message": "네트워크 연결 없음"
+    "message": "네트워크에 연결되지 않음"
   },
   "noticeFailed": {
-    "message": "클라우드 동기화 실패"
+    "message": "드라이브 동기화를 완료하지 못했습니다"
   },
   "noticeError": {
-    "message": "클라우드 동기화 오류"
+    "message": "드라이브 동기화에 문제가 있습니다"
   },
   "noticeLocalRetry": {
-    "message": "로컬 설정을 유지하고 자동으로 재시도합니다."
+    "message": "이 컴퓨터의 내용은 그대로 있습니다. 자동으로 다시 시도합니다."
   },
   "noticeUsingLocal": {
-    "message": "로컬 설정을 사용합니다. 설정에서 동기화를 확인하세요."
+    "message": "이 컴퓨터의 내용을 사용하고 있습니다. 드라이브 연결을 확인하세요."
   },
   "syncNetworkFailure": {
-    "message": "클라우드 서비스에 연결할 수 없습니다. 로컬 변경을 유지하고 자동으로 재시도합니다."
+    "message": "드라이브에 연결할 수 없습니다. 변경 내용은 저장되었고 나중에 자동으로 다시 시도합니다."
   },
   "shortcutCanvas": {
     "message": "빈 공간을 클릭해 설정 열기"
@@ -456,63 +456,66 @@
     "message": "동기화 진단 다운로드"
   },
   "folderMarkerDuplicate": {
-    "message": "중복 폴더 마커가 {count}개 발견되었습니다. 북마크를 확인하세요."
+    "message": "같은 북마크 폴더 표시가 {count}개 있습니다. 북마크를 확인하세요."
   },
   "deleteBookmark": {
     "message": "“{title}” 삭제"
   },
   "deleteFailed": {
-    "message": "삭제하지 못해 그리드로 복원했습니다."
+    "message": "웹사이트를 삭제하지 못해 원래 위치로 돌려놓았습니다."
   },
   "syncNowAction": {
     "message": "지금 동기화"
   },
   "syncResetLogId": {
-    "message": "원인: 원격 기록 ID가 변경되었습니다."
+    "message": "드라이브의 동기화 파일이 바뀌었습니다."
   },
   "syncResetEmptyLog": {
-    "message": "원인: 원격 변경 기록이 비었습니다."
+    "message": "드라이브의 동기화 기록이 비었습니다."
   },
   "syncResetCursorOverrun": {
-    "message": "원인: 로컬 커서가 원격 기록 길이를 초과합니다."
+    "message": "드라이브의 기록이 이 컴퓨터보다 적습니다."
   },
   "syncResetPrefixMismatch": {
-    "message": "원인: 원격 기록의 앞부분이 로컬 기준과 다릅니다."
+    "message": "드라이브의 기록이 변경되었습니다."
   },
   "syncResetLastChangeMismatch": {
-    "message": "원인: 로컬 커서 위치의 원격 변경이 기준과 다릅니다."
+    "message": "드라이브의 마지막 기록이 바뀌었습니다."
   },
   "syncTestConnection": {
-    "message": "연결 테스트"
+    "message": "드라이브 연결 확인"
   },
   "syncTesting": {
-    "message": "연결 테스트 중…"
+    "message": "드라이브 연결 확인 중…"
   },
   "syncReachable": {
-    "message": "연결 가능"
+    "message": "드라이브 연결 정상"
   },
   "syncUnreachable": {
-    "message": "연결 불가"
+    "message": "드라이브에 연결할 수 없음"
   },
   "syncLatency": {
-    "message": "왕복 지연: {ms} ms"
+    "message": "확인에 {ms}밀리초 걸렸습니다"
   },
   "syncConflictCount": {
-    "message": "처리 대기 충돌: {count}"
+    "message": "{count}개 항목을 선택해야 합니다"
   },
   "syncDeleteGuard": {
-    "message": "이번에 {count}개를 삭제해 안전 한도 {limit}개를 초과합니다."
+    "message": "이번에 웹사이트 {count}개를 삭제합니다. 안전 한도 {limit}개를 넘으므로 확인한 뒤 계속하세요."
   },
   "syncConfirmDelete": {
     "message": "삭제 확인 후 계속"
   },
   "syncRemoteMissing": {
-    "message": "클라우드 변경 기록이 갑자기 없어 로컬 삭제를 차단했습니다."
+    "message": "드라이브의 동기화 파일을 찾을 수 없습니다. 이 컴퓨터의 내용은 삭제하지 않았습니다."
   },
   "syncIncompleteListing": {
-    "message": "클라우드 PROPFIND 응답이 비어 있거나 불완전해 동기화를 중지했습니다."
+    "message": "드라이브가 전체 파일 목록을 보내지 않아 동기화를 멈췄습니다."
   },
   "syncRemoteReset": {
-    "message": "클라우드 변경 기록이 재설정되거나 짧아져 로컬 데이터를 보호했습니다."
+    "message": "드라이브의 동기화 기록과 이 컴퓨터의 기록이 맞지 않습니다. 덮어쓰지 않도록 동기화를 멈췄습니다."
+  },
+  "syncRecoveryCount": {
+    "message": "이 컴퓨터의 내용과 드라이브의 내용 중 유지할 쪽을 선택하세요."
   }
 }
