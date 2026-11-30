@@ -641,7 +641,6 @@ rows.update({
  'syncRemoteMissing': ['网盘里的同步文件突然找不到了，所以没有删除电脑上的内容。', 'The sync file in the drive is missing. Nothing was deleted from this computer.', 'ドライブの同期ファイルが見つかりません。このパソコンの内容は消していません。', '드라이브의 동기화 파일을 찾을 수 없습니다. 이 컴퓨터의 내용은 삭제하지 않았습니다.'],
  'syncIncompleteListing': ['网盘没有返回完整的文件列表，所以先停止同步。', 'The drive did not return the full file list, so sync stopped.', 'ドライブから完全なファイル一覧が返らなかったため、同期を止めました。', '드라이브가 전체 파일 목록을 보내지 않아 동기화를 멈췄습니다.'],
  'syncRemoteReset': ['网盘里的同步记录和这台电脑对不上。为了不覆盖数据，已经暂停同步。', 'The sync history in the drive does not match this computer. Sync is paused so your data is not overwritten.', 'ドライブの同期履歴とこのパソコンの記録が合いません。上書きしないため、同期を止めています。', '드라이브의 동기화 기록과 이 컴퓨터의 기록이 맞지 않습니다. 덮어쓰지 않도록 동기화를 멈췄습니다.'],
- 'syncRecoveryCount': ['请选择保留这台电脑或网盘里的内容。', 'Choose whether to keep this computer’s content or the drive’s content.', 'このパソコンの内容とドライブの内容のどちらを残すか選んでください。', '이 컴퓨터의 내용과 드라이브의 내용 중 유지할 쪽을 선택하세요.'],
  'syncResetLogId': ['网盘里的同步文件已经换过。', 'The sync file in the drive was replaced.', 'ドライブの同期ファイルが入れ替わりました。', '드라이브의 동기화 파일이 바뀌었습니다.'],
  'syncResetEmptyLog': ['网盘里的同步记录变空了。', 'The sync history in the drive became empty.', 'ドライブの同期履歴が空になりました。', '드라이브의 동기화 기록이 비었습니다.'],
  'syncResetCursorOverrun': ['网盘里的记录比这台电脑少。', 'The drive has fewer records than this computer.', 'ドライブの記録がこのパソコンより少なくなっています。', '드라이브의 기록이 이 컴퓨터보다 적습니다.'],

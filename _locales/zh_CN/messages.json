@@ -514,8 +514,5 @@
   },
   "syncRemoteReset": {
     "message": "网盘里的同步记录和这台电脑对不上。为了不覆盖数据，已经暂停同步。"
-  },
-  "syncRecoveryCount": {
-    "message": "请选择保留这台电脑或网盘里的内容。"
   }
 }
