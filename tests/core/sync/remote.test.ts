@@ -52,4 +52,21 @@ describe('remote log writes',()=>{
   const remote=createRemoteStore({request:async()=>new Response(compressed,{status:200,headers:{ETag:'"gzip"'}}),bytes:async(response:Response)=>new Uint8Array(await response.arrayBuffer()),readTag:async()=>'"gzip"',now:()=>100});
   expect((await remote.readLog({url:'https://dav.example/base/yius.json'} as any)).log).toEqual(log);
  });
+
+ it('applies the byte limit while reading the decompressed stream',async()=>{
+  const compressed=await new Response(new Blob(['{}']).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+  let calls=0;
+  const remote=createRemoteStore({
+   request:async()=>new Response(compressed,{status:200,headers:{ETag:'"gzip"'}}),
+   bytes:async(_response:Response,limit?:number)=>{
+    calls++;
+    if(calls===1)return new Uint8Array(compressed);
+    expect(limit).toBe(12*1024*1024);
+    throw new Error('syncTooLarge');
+   },
+   readTag:async()=>'"gzip"',
+   now:()=>100
+  });
+  await expect(remote.readLog({url:'https://dav.example/base/yius.json'} as any)).rejects.toThrow('syncTooLarge');
+ });
 });

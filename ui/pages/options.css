@@ -37,7 +37,7 @@ body,body *{user-select:none;-webkit-user-select:none}
 
 
  
-#cloud-status-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 48px minmax(0,1fr);gap:16px;align-items:start;height:336px;overflow:hidden}
+#cloud-status-card{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:28px 48px auto;gap:16px;align-items:start;overflow:visible}
 #cloud-status-card>h2{grid-area:1/1;margin:0;line-height:28px}
 #cloud-status-card>.actions{grid-area:2/1;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #sync-now,#sync-test{width:100%}
@@ -49,6 +49,3 @@ body,body *{user-select:none;-webkit-user-select:none}
 #sync-delete-guard[hidden]{display:none}
 #sync-delete-guard p{margin:0 0 12px;color:var(--status-error)}
 #sync-delete-guard button{width:100%}
-@media(max-width:500px){
- #cloud-status-card{height:336px}
-}

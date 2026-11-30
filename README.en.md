@@ -16,7 +16,7 @@ A minimal Chrome new-tab extension with a responsive bookmark grid, high-resolut
 - Icon requests use independent 2.5 second timeouts and `hit` / `miss` / `unknown` outcomes. Offline loads immediately show a letter placeholder and are retried after connectivity returns instead of being persisted as permanently missing.
 - Cached icons render immediately on new tabs and reloads without replaying their entry animation; an unknown secondary source no longer causes the whole icon record to be fetched repeatedly.
 - An icon is pinned permanently as soon as any settings are saved for it, even if it still uses automatic selection and the default scale. Only bookmarks with no saved settings entry continue to choose the best automatic candidate and animate when it changes.
-- Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the appropriate key and mouse guidance for the current platform.
+- Option-click or Alt-click a site icon to adjust its appearance. Option-click or Alt-click empty space to open extension settings. The first-run empty state shows the platform-specific shortcuts for opening settings, editing an icon, and toggling delete mode.
 - Icon candidates are previewed locally. An icon record joins cloud sync only after Save is clicked in icon settings and the change is confirmed.
 - Option/Alt + Shift-click empty grid space to enter delete-feedback mode. Icons shake, and the top-left button or Option/Alt-click deletes one bookmark at a time. Press Escape to exit; multi-selection and a batch-delete button are not provided.
 - Import and export complete configuration, with optional WebDAV automatic sync for bookmarks, artwork, and appearance settings.
@@ -36,7 +36,7 @@ The folder can be moved or renamed, but keep the ID bookmark used for identifica
 
 ## Data and sync
 
-WebDAV is disabled by default, and the server and credential fields start empty. Enter the server URL, account, and app password provided by your service, then enable it in extension settings. Credentials are stored locally only when requested and are excluded from backups and synchronized configuration.
+WebDAV is disabled by default, and the server and credential fields start empty. Enter the server URL, account, and app password provided by your service, then enable it in extension settings. Remembered credentials are encrypted locally with AES-GCM using a separate non-extractable key; they are excluded from backups, sync logs, and synchronized configuration. Installation only includes fixed host access for Google artwork, Favicon.im, and the App Store; other sites and custom WebDAV endpoints request access when used.
 
 Sync uses stable entity IDs, an append-only change log, and conditional ETag writes. Changes from the same baseline merge when fields do not overlap; overlapping edits are preserved under `_sync-conflicts/` for manual resolution. Deletes use tombstones retained for at least 90 days. WebDAV compatibility covers common implementations including Jianguoyun, Nextcloud/ownCloud, Koofr, Synology, and InfiniCLOUD, including relative or absolute `href` values, extra directory entries, and `HEAD`/`GET` ETag fallback when `PROPFIND` omits the tag. Third-party artwork APIs are requested only when the corresponding source is selected. See [PRIVACY.md](PRIVACY.md) for website access, image requests, permissions, and data handling.
 

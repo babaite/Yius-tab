@@ -452,6 +452,12 @@
   "shortcutIcon": {
     "message": "사이트 아이콘을 클릭해 모양 변경"
   },
+  "shortcutDelete": {
+    "message": "빈 공간을 클릭해 삭제 모드 전환"
+  },
+  "hostPermission": {
+    "message": "아이콘을 가져오려면 웹사이트 접근 권한이 필요합니다"
+  },
   "syncDiagnostics": {
     "message": "동기화 진단 다운로드"
   },

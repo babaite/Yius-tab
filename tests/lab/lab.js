@@ -48,6 +48,7 @@ function factsFor(result){
   ['状态',result.choice?'等待选择':'普通同步'],
   ['按钮',result.buttons.map(item=>item.text).join(' / ')],
   ['卡片高度',`${result.cardHeight}px`],
+  ['底部留空',`${Math.round(result.bottomGap)}px`],
   ['文字溢出',result.feedbackScrollHeight>result.feedbackHeight?'是':'否'],
   ['点击动作',result.action||'未点击']
  ]:[
@@ -63,7 +64,7 @@ function factsFor(result){
 function validate(scenario,result){
  if(result.type==='lab:sync'){
   const texts=result.buttons.map(item=>item.text);
-  return JSON.stringify(texts)===JSON.stringify(scenario.expectedButtons)&&result.cardHeight===336&&result.feedbackScrollHeight<=result.feedbackHeight+1&&!result.statusText.includes('[');
+  return JSON.stringify(texts)===JSON.stringify(scenario.expectedButtons)&&result.bottomGap<=32.5&&result.feedbackScrollHeight<=result.feedbackHeight+1&&!result.statusText.includes('[');
  }
  return !result.rootSpinner&&result.popupSpinner===scenario.expectedSpinner&&result.candidateCount===scenario.expectedCandidates;
 }

@@ -452,6 +452,12 @@
   "shortcutIcon": {
     "message": "Click a website icon to edit its appearance"
   },
+  "shortcutDelete": {
+    "message": "Click empty space to toggle delete mode"
+  },
+  "hostPermission": {
+    "message": "Website access is required to fetch icons"
+  },
   "syncDiagnostics": {
     "message": "Download sync diagnostics"
   },

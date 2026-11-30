@@ -22,9 +22,8 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   let buffer=await bytes(response,CHANGE_LOG_LIMIT);
   if(buffer[0]===0x1f&&buffer[1]===0x8b){
    try{
-    const decompressed=await new Response(new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
-    if(decompressed.byteLength>CHANGE_LOG_LIMIT)throw failure('syncTooLarge');
-    buffer=new Uint8Array(decompressed);
+    const stream=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'));
+    buffer=await bytes(new Response(stream),CHANGE_LOG_LIMIT);
    }catch(error){if(error.message==='syncTooLarge')throw error;throw failure('syncInvalidData','change-log-gzip');}
   }
   let value;

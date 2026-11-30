@@ -452,6 +452,12 @@
   "shortcutIcon": {
     "message": "点击网站图标调整外观"
   },
+  "shortcutDelete": {
+    "message": "点击空白处切换删除模式"
+  },
+  "hostPermission": {
+    "message": "需要网站访问权限才能获取图标"
+  },
   "syncDiagnostics": {
     "message": "下载同步诊断"
   },

@@ -1,7 +1,6 @@
 import {motionMs} from '../../ui/motion.js';
 
-const enterEasing='cubic-bezier(.16,1,.3,1)';
-const exitEasing='cubic-bezier(.4,0,1,1)';
+const motionEasing='cubic-bezier(.65,0,.35,1)';
 const prefersReducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function cancelAnimations(button){
@@ -25,12 +24,14 @@ export function showDeleteControl(button){
  cancelAnimations(button);
  button.dataset.deleteMotion='showing';
  button.style.visibility='visible';
+ button.style.willChange='transform';
  if(prefersReducedMotion()){
   button.dataset.deleteMotion='shown';
   return;
  }
- const animation=button.animate([{transform:'scale(.62)'},{transform:'scale(1)'}],{duration:motionMs('time-160',160),easing:enterEasing});
+ const animation=button.animate([{transform:'scale(.62)'},{transform:'scale(1)'}],{duration:motionMs('time-180',180),easing:motionEasing});
  animation.finished.catch(()=>{}).finally(()=>{
+  button.style.removeProperty('will-change');
   if(button.dataset.deleteMotion==='showing')button.dataset.deleteMotion='shown';
  });
 }
@@ -44,8 +45,10 @@ export function hideDeleteControl(button){
   return Promise.resolve();
  }
  button.dataset.deleteMotion='hiding';
- const animation=button.animate([{transform:'scale(1)'},{transform:'scale(0)'}],{duration:motionMs('time-180',180),easing:exitEasing});
+ button.style.willChange='transform';
+ const animation=button.animate([{transform:'scale(1)'},{transform:'scale(.62)'}],{duration:motionMs('time-180',180),easing:motionEasing});
  return animation.finished.catch(()=>{}).finally(()=>{
+  button.style.removeProperty('will-change');
   if(button.dataset.deleteMotion==='hiding'){
    button.dataset.deleteMotion='hidden';
    button.style.visibility='hidden';
