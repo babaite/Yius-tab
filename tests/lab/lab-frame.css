@@ -1,0 +1,29 @@
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text)}
+html[data-theme=dark] body{
+ --bg:#191a1d;
+ --panel:#25262a;
+ --text:#edf0f5;
+ --muted:#acb2bd;
+ --line:#45474e;
+ --input:#202125;
+ --accent:#65a8ff;
+ --button:#303238;
+ --status-success:#88e7b4;
+ --status-error:#ff939b;
+ color-scheme:dark;
+}
+html[data-theme=light] body{
+ --bg:#e9e8e7;
+ --panel:#fff;
+ --text:#25272d;
+ --muted:#69707b;
+ --line:#dcdfe5;
+ --input:#f9fafb;
+ --accent:#086bdd;
+ --button:#fff;
+ --status-success:#198357;
+ --status-error:#cd3e4c;
+ color-scheme:light;
+}
+main{padding:24px;max-width:none}

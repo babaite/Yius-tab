@@ -9,7 +9,9 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:e2e": "vitest run --environment web-ext --config vitest.e2e.config.ts",
     "package": "python3 tools/package.py",
-    "ci": "pnpm run typecheck && pnpm run test:unit && pnpm run package"
+    "ci": "pnpm run typecheck && pnpm run test:unit && pnpm run package",
+    "lab": "node tests/lab/server.mjs --open",
+    "test:lab": "node tests/lab/run-scenarios.mjs"
   },
   "devDependencies": {
     "@types/chrome": "0.1.1",

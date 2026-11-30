@@ -66,7 +66,7 @@ Build the extension package:
 python3 tools/package.py
 ```
 
-The package is written to `dist/Yius-tab-1.07A.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
+The package is written to `dist/Yius-tab-1.07B.zip`, and an immediately loadable `dist/extension/` directory is generated alongside it. Packaging itself requires no JavaScript build dependencies.
 
 ## Tests
 
@@ -78,9 +78,18 @@ pnpm run typecheck
 pnpm run test:unit
 pnpm run package
 pnpm run test:e2e
+pnpm run test:lab
 ```
 
 Vitest unit tests cover pure logic in `core/bookmarks/`, `core/icons/`, `core/config/`, `core/net/`, `core/sync/`, storage failures, and virtual-grid layout. Headed Playwright Chromium E2E tests load `dist/extension/` and verify viewport-bounded rendering with 500 bookmarks, settings persistence, and single-bookmark deletion. See [CONTRIBUTING.md](CONTRIBUTING.md) for the complete contribution requirements.
+
+The interactive Scenario Lab previews sync states, conflict actions, error copy, fixed card sizing, and icon loading/results without a real drive:
+
+```sh
+pnpm run lab
+```
+
+`pnpm run test:lab` runs every scenario in headless Chromium and writes screenshots plus a report to `test-results/scenario-lab/`.
 
 ## Origin and acknowledgements
 
