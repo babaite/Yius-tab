@@ -12,7 +12,7 @@ stage = out.parent / 'extension'
 if stage.exists():
     shutil.rmtree(stage)
 stage.mkdir()
-files = [root / name for name in ['manifest.json', 'background.js', 'theme-observer.html', 'theme-observer.js', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'PRIVACY.md', 'ARCHITECTURE.md', 'UI_SPEC.md']]
+files = [root / name for name in ['manifest.json', 'background.js', 'theme-observer.html', 'theme-observer.js', 'README.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'PRIVACY.md']]
 for folder in ['core', 'ui', 'sync', 'newtab', 'options', 'icon', '_locales', 'docs']:
     files.extend(p for p in (root / folder).rglob('*') if p.is_file() and not p.name.startswith('.'))
 for path in sorted(files):

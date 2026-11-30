@@ -42,7 +42,7 @@ Sync uses stable entity IDs, an append-only change log, and conditional ETag wri
 
 ## Source layout
 
-See [ARCHITECTURE.md](ARCHITECTURE.md) and [UI_SPEC.md](UI_SPEC.md).
+`core/` and `sync/` contain testable business logic, `newtab/`, `options/`, and `ui/` contain the interface implementation, and `tests/` mirrors the automated checks.
 
 ## Repository layout
 
