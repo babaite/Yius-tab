@@ -42,7 +42,7 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 
 ## 代码结构
 
-见 [ARCHITECTURE.md](ARCHITECTURE.md) 和 [UI_SPEC.md](UI_SPEC.md)。
+`core/` 与 `sync/` 保存可测试的业务逻辑，`newtab/`、`options/` 和 `ui/` 保存界面实现，`tests/` 保存对应的自动化测试。
 
 ## 仓库结构
 
