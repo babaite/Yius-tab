@@ -24,7 +24,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git tag -l --format='%(contents)' "$GITHUB_REF_NAME" > release-notes.txt
+          cat > release-notes.txt <<'EOF'
+          ## 本次更新
+
+          - 完善图标来源、边缘取色、图片位置与中心吸附。
+          - 修复颜色手柄端点、透明度跳变、颜色输入取消和格式菜单状态残留。
+          - 修复删除失败后的幽灵图标，并保留清晰错误提示。
+          - 优化拖拽排序、边缘滚动、缩放和深浅色下的响应式布局。
+          - 加强网站权限按需申请、凭据加密与同步数据校验。
+
+          ## 下载
+
+          请下载发布附件中的 `Yius-tab-1.07B.zip`，解压后在 Chrome 扩展页加载。
+          EOF
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" \
               --title "Yius-tab ${GITHUB_REF_NAME#v}" \
