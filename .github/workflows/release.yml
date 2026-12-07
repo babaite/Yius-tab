@@ -1,0 +1,84 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Package extension
+        run: python3 -B tools/package.py
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          case "$GITHUB_REF_NAME" in
+            v1.07C)
+              cat > release-notes.txt <<'EOF'
+          ## Yiu's tab 1.07C
+
+          - 多设备同步更省心：云端记录被改写时，本机没有本地修改会自动跟随，不再反复要求手动处理。
+            Multi-device sync now follows a rewritten cloud history automatically when this device has no local edits, with no repeated manual prompts.
+          - 新增「自动处理冲突」：冲突时暂停并保留可恢复的副本，可在「恢复数据 / 使用云端数据」中选择。
+            New “Auto-resolve conflicts”: conflicts pause with a recoverable copy, and you can choose “Restore data” or “Use cloud data”.
+          - 修复无法授予网站访问权限时，自定义图标来源未能保存的问题。
+            Fixed a custom icon source not being saved when website access was not granted.
+
+          下载附件 `Yius-tab-1.07C.zip`，解压后在 `chrome://extensions` 加载。
+          Download `Yius-tab-1.07C.zip`, unzip it, and load it from `chrome://extensions`.
+          EOF
+              ;;
+            v1.07B)
+              cat > release-notes.txt <<'EOF'
+          ## Yiu's tab 1.07B
+
+          > **注意：** 此版本的云同步与 1.07A 及更早版本不兼容。请先将所有设备升级到 1.07B 或更高版本，再启用同步。
+          >
+          > **Note:** Cloud sync in this version is incompatible with 1.07A and earlier. Upgrade every device to 1.07B or later before enabling sync.
+
+          - 图标编辑、删除与同步稳定性改进。
+            Icon editing, deletion, and sync reliability improvements.
+
+          下载附件 `Yius-tab-1.07B.zip`，解压后在 `chrome://extensions` 加载。
+          Download `Yius-tab-1.07B.zip`, unzip it, and load it from `chrome://extensions`.
+          EOF
+              ;;
+            *)
+              cat > release-notes.txt <<'EOF'
+          ## Yiu's tab
+
+          - 早期版本。
+            Earlier release.
+
+          下载附件中的 zip，解压后在 `chrome://extensions` 加载。
+          Download the zip asset, unzip it, and load it from `chrome://extensions`.
+          EOF
+              ;;
+          esac
+          ZIP=$(ls dist/Yius-tab-*.zip | head -n 1)
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "Yius-tab ${GITHUB_REF_NAME#v}" \
+              --notes-file release-notes.txt
+            gh release upload "$GITHUB_REF_NAME" \
+              "$ZIP" \
+              --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              "$ZIP" \
+              --verify-tag \
+              --title "Yius-tab ${GITHUB_REF_NAME#v}" \
+              --notes-file release-notes.txt
+          fi
