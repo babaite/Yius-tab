@@ -25,7 +25,7 @@ function preference(p={}){
   const color=typeof p.color==='string'&&p.color.length<128&&CSS.supports('color',p.color)?p.color:null;
   const source=['auto','upload','third-party','app-store'].includes(p.source)||validURL(p.source)?p.source:'auto';
   const bounded=(x,min,max,fallback)=>Number.isFinite(x)?Math.max(min,Math.min(max,x)):fallback;
-  return {appearance:p.appearance==='letter'?'letter':'image',color,customColor:!!p.customColor,scale:bounded(p.scale,45,125,100),source,offsetX:bounded(p.offsetX,-200,200,0),offsetY:bounded(p.offsetY,-200,200,0)};
+  return {appearance:p.appearance==='letter'?'letter':'image',color,customColor:!!p.customColor,scale:bounded(p.scale,45,125,100),source,offsetX:bounded(p.offsetX,-200,200,0),offsetY:bounded(p.offsetY,-200,200,0),customized:p.customized===true||source!=='auto'||p.appearance==='letter'||Boolean(color)||Number(p.scale??100)!==100||Boolean(p.offsetX)||Boolean(p.offsetY)};
 }
 export async function makeBackup(){
   const local=await chrome.storage.local.get(['prefs','order','settings','managedFolderId']),folder=await ensureManagedFolder(),sites=(folder?.children||[]).filter(b=>validURL(b.url)&&!isFolderMarker(b));
@@ -38,7 +38,7 @@ export async function prepareBackup(text){
   let b;try{b=JSON.parse(text);}catch{throw new Error('invalidBackup');}
   if(b?.format!=='yius-tab'||b.schema!==1||!Array.isArray(b.sites)||b.sites.length>10000||!Array.isArray(b.records)||b.records.length>10000||!Array.isArray(b.order)||!b.prefs||typeof b.prefs!=='object')throw new Error('invalidBackup');
   const ids=new Set();for(const site of b.sites){if(typeof site.id!=='string'||ids.has(site.id)||(!validURL(site.url)||isFolderMarker(site))||typeof site.title!=='string'||site.title.length>4096)throw new Error('invalidBackup');ids.add(site.id);}
-  b.prefs=Object.fromEntries(b.sites.map(site=>[site.id,preference(b.prefs[site.id])]));b.order=b.order.filter(id=>ids.has(id));
+  b.prefs=Object.fromEntries(b.sites.filter(site=>Object.hasOwn(b.prefs,site.id)).map(site=>[site.id,preference(b.prefs[site.id])]));b.order=b.order.filter(id=>ids.has(id));
   const template=b.settings?.iconTemplate||DEFAULT_ICON_TEMPLATE;iconURL(template,'https://example.com/');const cloudURL=b.settings?.cloud?.url||'';
   if(cloudURL){let url;try{url=new URL(cloudURL);}catch{throw new Error('invalidCloudURL');}if(url.protocol!=='https:'||url.username||url.password)throw new Error('invalidCloudURL');}
   b.settings={iconTemplate:template,cloud:{url:cloudURL,username:'',password:'',remember:false}};

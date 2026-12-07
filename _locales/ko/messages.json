@@ -410,6 +410,9 @@
   "syncFailed": {
     "message": "동기화가 완료되지 않았습니다. 로컬 변경 내용은 유지됩니다."
   },
+  "syncIncompleteApply": {
+    "message": "로컬 변경 적용이 완료되지 않았습니다. 복구 저널을 저장했으며 자동으로 재시도합니다."
+  },
   "syncLastTime": {
     "message": "최근 동기화: {time}"
   },
