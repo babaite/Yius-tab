@@ -12,11 +12,11 @@ export function createIconAcquisition({records,cached,store,discover,download,ap
    let record=records.get(b.url)||await cached(b.url).catch(()=>null);
    if(record)records.set(b.url,record);
    const save=async patch=>{
-    const next={...record,...records.get(b.url),...patch};
+    const next={items:[],time:0,...record,...records.get(b.url),...patch};
     try{await store(b.url,next);}catch(error){error.stage||='storage';onDiagnostic(createIconDiagnostic({stage:'storage',state:'unknown',source:b.url,error,now:now()}));throw error;}
     record=next;records.set(b.url,record);onRecord(b);
    };
-   const knownMiss=(kind,url)=>force?false:Boolean(missCache?.isMiss(b.url,{kind,url}));
+   const knownMiss=async(kind,url)=>force?false:Boolean(await Promise.resolve(missCache?.isMiss(b.url,{kind,url})).catch(()=>false));
    const rememberMisses=async sources=>{if(missCache&&sources.length)await missCache.rememberMany(b.url,sources).catch(()=>{});};
 
    if(source==='app-store'){
@@ -62,7 +62,7 @@ export function createIconAcquisition({records,cached,store,discover,download,ap
     }
     if(items.length)await save({items,time:now(),algorithm:ICON_ALGORITHM,unknownSources,rejectedSources,siteFailures:0,siteRetryAfter:0,lastFailureState:null,lastFailureAt:null,lastFailureSources:[]});
     else if(!unknown)await rememberMisses(misses);
-    else {const failures=(record?.siteFailures||0)+1,retryAt=now()+retryDelay(failures);await save({siteFailures:failures,siteRetryAfter:retryAt,lastFailureState:'unknown',lastFailureAt:now,lastFailureSources:unknownSources});onDiagnostic(createIconDiagnostic({stage:'discover',state:'unknown',source:b.url,error:unknownSources[0],retryAt,attempt:failures,now:now()}));}
+    else {const failures=(record?.siteFailures||0)+1,retryAt=now()+retryDelay(failures);await save({siteFailures:failures,siteRetryAfter:retryAt,lastFailureState:'unknown',lastFailureAt:now,lastFailureSources:unknownSources});onDiagnostic(createIconDiagnostic({stage:'discover',state:'unknown',source:b.url,error:new Error(unknownSources.map(source=>source.kind).join(',')||'unknown'),retryAt,attempt:failures,now:now()}));}
    }
    return record||{items:[],time:0};
   })();

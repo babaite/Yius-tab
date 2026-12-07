@@ -19,6 +19,10 @@ export function manifestIcons(value,base){
  return value.icons.slice(0,64).filter((icon,index,all)=>icon&&typeof icon.src==='string'&&all.findIndex(item=>item?.src===icon.src)===index).map(icon=>({href:icon.src,base,sizes:String(icon.sizes||''),type:String(icon.type||'icon')}));
 }
 
+/**
+ * @param {string} pageURL
+ * @param {{onUpdate?:Function,isMiss?:(kind:string,url:string)=>boolean|Promise<boolean>,requestIcon?:Function,downloadIcon?:Function,parseIcons?:Function}} [options]
+ */
 export async function discover(pageURL,{onUpdate=()=>{},isMiss=async()=>false,requestIcon=request,downloadIcon=download,parseIcons=iconDeclarations}={}){
  const url=webURL(pageURL);
  if(!url)return {items:[],newMisses:[],unknown:false};
@@ -37,7 +41,7 @@ export async function discover(pageURL,{onUpdate=()=>{},isMiss=async()=>false,re
   if(!candidate)return;
   const key=sourceKey(candidate.kind,candidate.url);
   if(states.has(key))return;
-  if(await isMiss(candidate.kind,candidate.url).catch(()=>false)){states.set(key,ICON_STATE.MISS);return;}
+  if(await Promise.resolve(isMiss(candidate.kind,candidate.url)).catch(()=>false)){states.set(key,ICON_STATE.MISS);return;}
   try{
    const item=await downloadIcon(candidate.url,{accept:IMAGE_ACCEPT,referrer:referrerFor(url,candidate.url)});
    states.set(key,ICON_STATE.HIT);
@@ -57,7 +61,7 @@ export async function discover(pageURL,{onUpdate=()=>{},isMiss=async()=>false,re
  for(const href of officialIconURLs(url))add('icon',href,origin,'512x512','Official',3);
  const metadataTask=(async()=>{
   const source={kind:'html',url},key=sourceKey(source.kind,source.url);
-  if(await isMiss(source.kind,source.url).catch(()=>false)){states.set(key,ICON_STATE.MISS);return;}
+  if(await Promise.resolve(isMiss(source.kind,source.url)).catch(()=>false)){states.set(key,ICON_STATE.MISS);return;}
   const response=await requestIcon(url,{accept:HTML_ACCEPT,referrer:url});
   if(response.state!==ICON_STATE.HIT){
    states.set(key,response.state);

@@ -6,7 +6,7 @@ export const ICON_STATE=Object.freeze({HIT:'hit',MISS:'miss',UNKNOWN:'unknown'})
 
 export function webURL(value,base){
  if(typeof value!=='string'||!value.trim())return null;
- try{const url=new URL(value,base);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}
+ try{const url=new URL(value,base);return ['https:','http:'].includes(url.protocol)&&!url.username&&!url.password?url.href:null;}catch{return null;}
 }
 
 export function iconResultError(result){

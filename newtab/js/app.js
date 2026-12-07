@@ -59,7 +59,7 @@ function blobURL(blob){if(!objectURLs.has(blob)){const url=URL.createObjectURL(b
 addEventListener('pagehide',()=>{for(const url of objectURLValues)URL.revokeObjectURL(url);objectURLValues.clear();});
 
 function sorted(items){const ranks=new Map(order.map((id,i)=>[id,i]));return [...items].sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity));}
-function defaults(b){return {appearance:'image',color:null,scale:100,source:'auto',offsetX:0,offsetY:0};}
+function defaults(b){return {appearance:'letter',color:null,scale:100,source:'auto',offsetX:0,offsetY:0};}
 function pinnedIcon(b){return iconPreferencePinned(prefs[b.id]);}
 function selectedItem(p,record){return p.source==='upload'?record?.upload:p.source==='app-store'?record?.appStore:p.source==='third-party'?(record?.thirdParty||record?.items?.[0]):record?.items?.find(i=>i.url===p.source)||record?.items?.[0];}
 function icon(b,p=prefs[b.id]||defaults(b),record=records.get(b.url)) {
@@ -271,8 +271,7 @@ async function load({refreshRecords=false}={}){const v=++loadVersion;try{
  const folder=await ensureManagedFolder();if(v!==loadVersion)return;bookmarks=sorted((folder?.children||[]).filter(n=>n.url&&!isFolderMarker(n)));
  if(!cacheHydrated||refreshRecords){const all=await readRecords().catch(()=>[]);if(v!==loadVersion)return;for(const {key,value}of all)records.set(key,value);cacheHydrated=true;}
  setText('status',!folder?'missingFolder':!bookmarks.length?'emptyFolder':null);await render();if(v!==loadVersion)return;
- const pending=[...new Map(bookmarks.filter(b=>!pinnedIcon(b)).map(b=>[b.url,b])).values()];let i=0;
- await Promise.all(Array.from({length:6},async()=>{while(i<pending.length&&v===loadVersion){try{await getRecord(pending[i++]);}catch(error){if(error?.stage==='storage')setText('status','saveFailed');}}}));
+ virtualRenderReady=true;
  }catch{setText('status','bookmarksFailed');}}
 async function refreshFromSync(){pendingSyncRefresh=false;const saved=await chrome.storage.local.get(['prefs','order','managedFolderId']);managedFolderId=saved.managedFolderId;prefs=saved.prefs||{};order=saved.order||[];await load({refreshRecords:true});}
 function bookmarkReload(){clearTimeout(bookmarkTimer);if(batchDeleting){pendingBatchReload=true;return;}if(cloudBusy){pendingSyncRefresh=true;return;}bookmarkTimer=setTimeout(()=>load(),80);}
@@ -298,7 +297,7 @@ function fillSources(){
 }
 async function loadSourceCandidates(kind){
  const site=active,token=session;if(!site)return [];
- const record=await getRecord(site,false,kind==='website'?'auto':kind);if(token!==session||active!==site)return [];
+ const record=await getRecord(site,true,kind==='website'?'auto':kind);if(token!==session||active!==site)return [];
  if(kind==='website'){choices=record.items||[];return choices;}
  if(kind==='third-party')return record.thirdParty?[{...record.thirdParty,selected:draft.source==='third-party'}]:[];
  const matches=record.appStoreMatches?.length?record.appStoreMatches:[{url:record.appStore?.url,name:record.appStore?.appName}];const items=new Array(matches.length);let index=0;
@@ -310,7 +309,7 @@ async function chooseSource(kind,item){
  if(kind==='app-store'&&item)await iconEditor.selectAppStore(active,item);
  if(token!==session||!draft)return;
  draft.source=kind==='website'?item.url:kind;draft.appearance='image';setDialogStatus(null);fillSources();syncControls();updatePreview();
- if(kind==='auto')acquire(()=>getRecord(active,false,'auto'),record=>{choices=record.items||[];});
+ if(kind==='auto')acquire(()=>getRecord(active,true,'auto'),record=>{choices=record.items||[];});
 }
 let acquisition=0,loadingTimer=0,loadingStarted=0;
 function setLoading(loading){
@@ -360,7 +359,7 @@ $('upload').onchange=async()=>{
 $('reset').onclick=async()=>{
   const button=$('reset'),b=active,token=session;button.disabled=true;button.classList.remove('reset-done');button.textContent=t('resetting');
   draft=defaults(b);colorPicker.close();syncControls();fillSources();updatePreview();
-  await acquire(()=>getRecord(b,true,'auto'),record=>{choices=record.items||[];});
+  choices=[];
   if(token!==session){button.disabled=false;button.textContent=t('resetButton');return;}
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
@@ -377,7 +376,7 @@ addEventListener('yiu-languagechange',()=>{
   applyTranslations();render();syncBatchBar();colorPicker.refreshLocale();
   if(active){fillSources();syncControls();updatePreview();$('reset').textContent=t($('reset').classList.contains('reset-done')?'resetDone':$('reset').disabled?'resetting':'resetButton');}
 });
-try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId','iconDiagnostics']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};iconDiagnostics=Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[];for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();virtualRenderReady=true;}catch{setText('status','extensionOnly');}
+try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId','iconDiagnostics']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};iconDiagnostics=Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[];for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();}catch{setText('status','extensionOnly');}
 
 function checkCloudSync(){if(globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-sync-check').catch(()=>{});}
 addEventListener('online',checkCloudSync);checkCloudSync();

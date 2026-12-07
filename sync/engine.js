@@ -243,7 +243,8 @@ export function createSyncEngine({
     meta.cursor_prefix_hash=finalProof.prefix_hash;meta.last_applied_change_hash=finalProof.last_change_hash;
     delete meta.remote;delete meta.etag;
     await api.storage.local.set({syncState:meta,syncConflicts:[]});
-    if(requiresRecheck||pendingLocal)await status('pending',{lastChecked:now(),retryAt:null,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
+    if(pendingLocal)await status('pending',{lastChecked:now(),retryAt:now()+1000,paused:false,conflictCount:0,pendingDeletes:0,errorKey:'syncLocalChanged',noticeId:null});
+    else if(requiresRecheck)await status('pending',{lastChecked:now(),retryAt:null,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
     else await status('synced',{lastSynced:now(),lastChecked:now(),retryAt:null,paused:false,conflictCount:0,pendingDeletes:0,errorKey:null,noticeId:null});
     return;
    }catch(error){

@@ -51,7 +51,7 @@ export function createSourceMenu({select,dialog,current,loadCandidates,onSelect,
  }
  async function browse(kind,focus=false){if(!opened)open();const token=++request;branch=kind;for(const [key,button]of rootButtons){button.classList.toggle('is-browsing',key===kind);button.classList.toggle('is-loading',key===kind);if(branches.has(key))button.setAttribute('aria-expanded',String(key===kind));}rootButtons.get(kind).setAttribute('aria-busy','true');reveal(child);message(t('loadingIcon'),true);
   try{const items=await loadCandidates(kind);if(token!==request||!opened)return;renderItems(items,kind);if(focus)focusMenuItem(child.querySelector('.source-candidate'));}
-  catch(error){if(token===request&&opened)message(error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));}
+  catch(error){console.warn('Yius-tab icon candidate discovery failed',error);if(token===request&&opened)message(error.uiKey?t(error.uiKey,error.uiParams):t('fetchFailed'));}
   finally{if(token===request){rootButtons.get(kind).classList.remove('is-loading');rootButtons.get(kind).removeAttribute('aria-busy');}}
  }
  child.onkeydown=e=>{const buttons=[...child.querySelectorAll('.source-candidate')];if(navigate(e,buttons))return;if(['ArrowLeft','Escape'].includes(e.key)){e.preventDefault();e.stopPropagation();hideChild(true);}else if(e.key==='Tab')close();};
