@@ -29,7 +29,8 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   if(!etag)return {log:null,etag:null,missing:true};
   const response=await request(config,'GET',config.url,{limit:CHANGE_LOG_LIMIT});
   if(response.status===404)return {log:null,etag:null,missing:true};
-  if(!response.ok)throw failure('syncHTTP',response.status);
+  if(response.status===206)throw failure('syncRace','partial-config');
+  if(response.status!==200)throw failure('syncHTTP',response.status);
  const responseTag=response.headers.get('etag');
  if(strong(responseTag)&&responseTag!==etag)throw failure('syncRace','read-etag-mismatch');
   return {etag,log:await decodeLog(response)};

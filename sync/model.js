@@ -26,6 +26,7 @@ export function references(data){const out=new Set();function visit(v){if(!v||ty
 export {findFolder} from './folder.js';
 export function webURL(value){try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password;}catch{return false;}}
 export const emptyData=()=>({sites:{},order:[],iconTemplate:'https://www.google.com/s2/favicons?domain={domain}&sz={size}',records:{}});
+export const MAX_ICON_ITEMS=12;
 export const safeEntityID=id=>!['__proto__','constructor','prototype'].includes(id)&&typeof id==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(id);
 export function validatePreference(p){
  if(!p||!['image','letter'].includes(p.appearance)||!Number.isFinite(p.scale)||p.scale<45||p.scale>125||!Number.isFinite(p.offsetX)||!Number.isFinite(p.offsetY)||Math.abs(p.offsetX)>200||Math.abs(p.offsetY)>200||!(p.color===null||typeof p.color==='string'&&/^(?:#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})|[a-z]{1,24}|(?:rgb|hsl)a?\([-\d.%\s,\/]+\))$/i.test(p.color))||!(['auto','upload','third-party','app-store'].includes(p.source)||webURL(p.source))||(p.customized!==undefined&&typeof p.customized!=='boolean'))throw new Error('syncInvalidData');
@@ -44,7 +45,7 @@ function validIconItem(item){
  validAsset(item);
 }
 export function validateIconRecordValue(url,record){
- if(!webURL(url)||!record||!Number.isFinite(record.time)||record.time<0||!Array.isArray(record.items)||record.items.length>8||(record.algorithm!==undefined&&(!Number.isFinite(record.algorithm)||record.algorithm<0)))throw new Error('syncInvalidData');
+ if(!webURL(url)||!record||!Number.isFinite(record.time)||record.time<0||!Array.isArray(record.items)||record.items.length>MAX_ICON_ITEMS||(record.algorithm!==undefined&&(!Number.isFinite(record.algorithm)||record.algorithm<0)))throw new Error('syncInvalidData');
  for(const item of record.items.filter(Boolean))validIconItem(item);
  for(const item of [record.upload,record.thirdParty,record.appStore].filter(Boolean))validAsset(item);
  return record;

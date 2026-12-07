@@ -187,15 +187,16 @@ export async function reconcileChanges({log,baseEntities={},localChanges=[],remo
  const outgoing=[],conflicts=[];
  for(const local of localChanges){
   const remote=byEntity.get(local.entity_id)||[];
-  const head=remoteEntities[local.entity_id]?.hash||ZERO_HASH;
+  const remoteEntity=remoteEntities[local.entity_id],head=remoteEntity?.hash||ZERO_HASH;
   if(!remote.length||local.prev_hash===head){outgoing.push(local);continue;}
+  if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'&&equal(local.payload,remoteEntity.payload))continue;
+  if(local.operation==='delete'&&remoteEntity?.operation==='delete')continue;
   if(resolution==='remote')continue;
   if(resolution==='local'){
    outgoing.push(createChange({entity_id:local.entity_id,operation:local.operation,prev_hash:head,payload:local.payload,device_id:local.device_id,created_at:Date.now()}));
    continue;
   }
   if(local.prev_hash===remote[0].prev_hash){
-   const remoteEntity=remoteEntities[local.entity_id];
    if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'){
     const merged=merge(baseEntities[local.entity_id]?.payload||{},local.payload,remoteEntity.payload);
     if(!merged.conflicts.length){

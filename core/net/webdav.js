@@ -37,13 +37,14 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
  async function request(config,method,url=config.url,{body,headers={},limit=LIMIT,allowDisabled=false}={}){
   {const latest=(await api.storage.local.get('settings')).settings?.cloud;if(!latest||configKey(latest)!==configKey(config)||(!latest.enabled&&!allowDisabled))throw failure('syncLocalChanged');}
   const auth={...headers};if(body instanceof Blob)auth['Content-Type']=body.type||'application/octet-stream';else if(body!==undefined&&!auth['Content-Type'])auth['Content-Type']='application/json';
+  if(!auth['Cache-Control'])auth['Cache-Control']='no-cache';
   if(config.username||config.password){let raw='';for(const b of new TextEncoder().encode((config.username||'')+':'+(config.password||'')))raw+=String.fromCharCode(b);auth.Authorization='Basic '+btoa(raw);}
   let lastError;
   for(let attempt=0;attempt<=maxRetries;attempt++){
    onRequest();const requestStarted=performance.now();
    let response=null,error=null;
    try{
-    response=await fetcher(url,{method,body,headers:auth,credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(requestTimeout)});
+    response=await fetcher(url,{method,body,headers:auth,cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(requestTimeout)});
     onResponse({method,kind:url===config.url?'configuration':/[a-f0-9]{64}$/.test(url)?'image':'maintenance',status:response.status,durationMs:Math.round(performance.now()-requestStarted),attempt});
    }catch(caught){error=caught;}
    if(response){
@@ -100,8 +101,10 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
  }
  async function probe(config,meta,key){
   const keyHash=await hashBlob(new Blob([key]));if(meta.probed===keyHash)return;
-  if(new URL(config.url).hostname==='dav.jianguoyun.com'&&new URL(config.url).pathname.startsWith('/dav/YiusTab/')){const parent=await request(config,'MKCOL',new URL('/dav/YiusTab/',config.url).href);if(![201,204,405].includes(parent.status))throw failure('syncFolder',parent.status);}
+  const knownProvider=new URL(config.url).hostname==='dav.jianguoyun.com'&&new URL(config.url).pathname.startsWith('/dav/YiusTab/');
+  if(knownProvider){const parent=await request(config,'MKCOL',new URL('/dav/YiusTab/',config.url).href);if(![201,204,405].includes(parent.status))throw failure('syncFolder',parent.status);}
   const directory=await request(config,'MKCOL',assetRoot(config).href);if(![201,204,301,405,501].includes(directory.status))throw failure('syncFolder',directory.status);
+  if(knownProvider){meta.probed=keyHash;return;}
   const url=assetURL(config,'.probe-'+crypto.randomUUID()),body=JSON.stringify({probe:1});let tag;
   try{
    const created=await request(config,'PUT',url,{body,headers:{'If-None-Match':'*'}});if(![200,201,204].includes(created.status))throw failure('syncHTTP',created.status);
