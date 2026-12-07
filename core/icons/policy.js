@@ -1,4 +1,7 @@
 export const ICON_ALGORITHM=4;
+export function iconPreferencePinned(preference){
+ return Boolean(preference);
+}
 export function siteRefreshDue(record,force=false,now=Date.now()){
  if(force||!record||record.algorithm!==ICON_ALGORITHM)return true;
  const items=Array.isArray(record.items)?record.items:[],age=now-(record.time||0);

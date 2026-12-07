@@ -4,15 +4,17 @@
 .icon{width:var(--icon-size);height:var(--icon-size);flex-shrink:0;display:grid;place-items:center;background:var(--tile-bg,transparent);border-radius:var(--radius-icon);corner-shape:var(--corner-g2);overflow:hidden;isolation:isolate}
 .icon img{width:100%;height:100%;object-fit:contain;transform:scale(var(--scale-factor,1));pointer-events:none}
 .letter{font-size:calc(var(--glyph-size,34px)*var(--scale-factor,1));font-weight:400;line-height:1;color:var(--glyph-color,#fff);pointer-events:none}
+.bookmark-visual{display:flex;align-items:center;flex-direction:column;width:100%;transform-origin:50% 36px}
 .label{display:block;width:var(--grid-cell);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:10px;line-height:20px}
-.delete-bookmark{position:absolute;top:-6px;left:calc((var(--grid-cell) - var(--icon-size))/2 - 6px);z-index:5;display:none;place-items:center;width:22px;height:22px;padding:0;border:2px solid var(--panel);border-radius:var(--radius-circle);corner-shape:round;background:var(--danger);color:var(--on-danger);box-shadow:0 2px 7px #0006;line-height:1;cursor:pointer}
-.delete-bookmark::before{content:"";width:10px;height:2px;border-radius:var(--radius-pill);background:currentColor}
+.delete-bookmark{position:absolute;top:-7px;left:calc((var(--grid-cell) - var(--icon-size))/2 - 7px);z-index:5;display:none;place-items:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--radius-circle);corner-shape:round;background:linear-gradient(145deg,#fbfcffeb,#e9eef8d6);color:#66748a;box-shadow:0 3px 10px #33415536,inset 0 0 0 1px #ffffffcf;backdrop-filter:blur(10px) saturate(145%);line-height:1;cursor:pointer;isolation:isolate}
+.delete-bookmark::before{content:"";position:absolute;inset:62% 5% 7%;z-index:-1;border-radius:50%;background:linear-gradient(to bottom,#ffffff30,#aab7ca3d);pointer-events:none}
+.delete-bookmark-glass{position:absolute!important;inset:0;z-index:-1;border-radius:50%;pointer-events:none}
+.delete-bookmark-mark{width:10px;height:2.5px;border-radius:var(--radius-pill);background:currentColor;box-shadow:0 1px 0 #ffffff80}
 .delete-bookmark:focus-visible{outline:2px solid var(--confirm-bg);outline-offset:2px}
 #grid.batch-mode .delete-bookmark{display:grid}
-#grid.batch-mode .tile:not(.is-deleting) .icon{animation:shake 0.3s ease-in-out infinite;animation-delay:var(--shake-delay,0ms)}
+#grid.batch-mode .tile:not(.is-deleting) .bookmark-visual{animation:shake 0.3s ease-in-out infinite;animation-delay:var(--shake-delay,0ms)}
 #grid.batch-mode .tile.is-selected .icon{box-shadow:inset 0 0 0 3px var(--confirm-bg)}
-#grid .tile.is-deleting .icon{animation:none;transform:scale(.8);opacity:0;transition:transform var(--time-180) ease,opacity var(--time-180) ease}
-#grid .tile.is-deleting .label{opacity:0;transition:opacity var(--time-180) ease}
+#grid .tile.is-deleting .bookmark-visual{animation:none;transform:scale(.8);opacity:0;transition:transform var(--time-180) ease,opacity var(--time-180) ease}
 #batch-bar{position:fixed;left:50%;bottom:max(24px,calc(env(safe-area-inset-bottom) + 16px));z-index:40;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;width:min(560px,calc(100vw - 24px));opacity:0;pointer-events:none;transform:translate(-50%,calc(100% + 32px));transition:opacity var(--time-180) ease,transform var(--time-240) var(--ease-menu)}
 #batch-bar.is-visible{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 #batch-status:empty{display:none}
@@ -27,9 +29,10 @@
 #preview .letter{font-size:calc(var(--glyph-size,34px)*1.55*var(--scale-factor,1))}
 @media(max-width:400px){#grid{column-gap:12px;padding-inline:12px;padding-top:80px}}
 @media(prefers-reduced-motion:reduce){
- #grid.batch-mode .tile:not(.is-deleting) .icon{animation:none;box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--danger) 72%,transparent)}
+ #grid.batch-mode .tile:not(.is-deleting) .bookmark-visual{animation:none}
+ #grid.batch-mode .tile:not(.is-deleting) .icon{box-shadow:inset 0 0 0 3px color-mix(in srgb,var(--danger) 72%,transparent)}
  #batch-bar,#batch-bar.is-visible{transform:translate(-50%,0);transition:opacity var(--time-140) ease}
- #grid .tile.is-deleting .icon{transition:opacity var(--time-180) ease;transform:none}
+ #grid .tile.is-deleting .bookmark-visual{transition:opacity var(--time-180) ease;transform:none}
 }
 #grid{contain:layout style}
 .icon img{transform:translate(calc(var(--offset-x,0)*1%),calc(var(--offset-y,0)*1%)) scale(var(--scale-factor,1));object-position:50% 50%}

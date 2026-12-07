@@ -18,9 +18,25 @@ import {cached,store,readRecords,discover,download,localIcon,appStoreMatches,fal
 import {createColorPicker} from './color-picker.js';
 import {computeGridWindow,gridIndexAtPoint,gridPosition} from './virtual-grid.js';
 import {deleteBookmarkBatches} from '../../core/bookmarks/deletion.js';
+import {iconPreferencePinned} from '../../core/icons/policy.js';
+import '../vendor/simple-liquid-glass.js';
 const $=id=>document.getElementById(id);
 const grid=$('grid'),dialog=$('settings');
 installEmptyStateHint($('status'),{translate:t});
+
+function createDeleteGlass(){
+ const glass=document.createElement('liquid-glass');glass.className='delete-bookmark-glass';glass.setAttribute('aria-hidden','true');
+ for(const [key,value]of Object.entries({renderer:'svg','effect-mode':'svg',reveal:'immediate',radius:'12',frost:'.62',blur:'10',saturation:'145',strength:'.12',dispersion:'7','lens-profile':'material','border-color':'rgba(255,255,255,.92)'}))glass.setAttribute(key,value);
+ return glass;
+}
+
+function installDeleteGlass(button){
+ if(button.querySelector('.delete-bookmark-glass'))return;
+ const glass=createDeleteGlass();button.prepend(glass);
+ if(glass.shadowRoot){const geometry=document.createElement('style');geometry.textContent='.lg-holder,.lg-glass,.lg-border,.lg-content{border-radius:50%!important;corner-shape:round}';glass.shadowRoot.append(geometry);}
+ const release=()=>{if(document.activeElement!==button)glass.remove();};
+ button.addEventListener('pointerleave',release,{once:true});button.addEventListener('blur',release,{once:true});
+}
 
 document.addEventListener('click',e=>{
  if(dialog.open||e.button!==0||e.ctrlKey||e.metaKey)return;
@@ -35,12 +51,13 @@ let bookmarks=[],prefs={},order=[],active=null,draft=null,choices=[],loadVersion
 let dialogMessageTimer,cacheHydrated=false,cloudBusy=false,bookmarkTimer,renderVersion=0;
 const records=new Map(),artworkVersions=new WeakMap(),objectURLs=new WeakMap();
 const mountedTiles=new Map(),selectedIds=new Set(),deletingIds=new Set();
-let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true,initialGridRendered=false;
+let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true,initialGridRendered=false,virtualRenderReady=false;
 const DELETE_ANIMATION_MS=180;
 function blobURL(blob){if(!objectURLs.has(blob))objectURLs.set(blob,URL.createObjectURL(blob));return objectURLs.get(blob);}
 
 function sorted(items){const ranks=new Map(order.map((id,i)=>[id,i]));return [...items].sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity));}
 function defaults(b){return {appearance:'image',color:null,scale:100,source:'auto',offsetX:0,offsetY:0};}
+function pinnedIcon(b){return iconPreferencePinned(prefs[b.id]);}
 function selectedItem(p,record){return p.source==='upload'?record?.upload:p.source==='app-store'?record?.appStore:p.source==='third-party'?(record?.thirdParty||record?.items?.[0]):record?.items?.find(i=>i.url===p.source)||record?.items?.[0];}
 function icon(b,p=prefs[b.id]||defaults(b),record=records.get(b.url)) {
   const el=document.createElement('span');el.className='icon';
@@ -79,9 +96,12 @@ function toggleBatchSelection(b){
 }
 function createTile(){
  const tile=document.createElement('div');tile.className='tile';tile.tabIndex=0;tile.setAttribute('role','button');tile.draggable=false;
- const slot=document.createElement('span'),label=document.createElement('span');slot.className='icon-slot';label.className='label';
+ const visual=document.createElement('span'),slot=document.createElement('span'),label=document.createElement('span');visual.className='bookmark-visual';slot.className='icon-slot';label.className='label';
  const remove=document.createElement('button');remove.type='button';remove.className='delete-bookmark';remove.setAttribute('aria-label','');
- tile.append(slot,label,remove);
+ const mark=document.createElement('span');mark.className='delete-bookmark-mark';mark.setAttribute('aria-hidden','true');remove.append(mark);
+ visual.append(slot,label);tile.append(visual,remove);
+ remove.addEventListener('pointerenter',()=>installDeleteGlass(remove));
+ remove.addEventListener('focus',()=>installDeleteGlass(remove));
  remove.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const current=bookmarks.find(item=>item.id===tile.dataset.id);if(current)deleteBookmarks([current]);});
  tile.addEventListener('click',event=>{
   const current=bookmarks.find(item=>item.id===tile.dataset.id);if(!current)return;
@@ -117,12 +137,12 @@ async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(
  const key=JSON.stringify([b.title,p,selected?.url,selected?.background,content]),changed=slot.dataset.artwork!==content;slot.dataset.artwork=content;
  return presentIcon(slot,icon(b,p,record),key,{animate:animate&&changed});
 }
-function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
+function redrawIcon(b,animate=false){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other,prefs[other.id]||defaults(other),records.get(other.url),animate);}}
 async function render(){
  const version=++renderVersion,animateArtwork=initialGridRendered,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
  const keep=new Set(bookmarks.slice(metrics.startIndex,metrics.endIndex).map(b=>b.id));if(pointerDrag?.id)keep.add(pointerDrag.id);
  for(const [id,tile] of mountedTiles)if(!keep.has(id)&&!deletingIds.has(id)){mountedTiles.delete(id);tile.remove();}
- const artworks=[];
+ const artworks=[],deferredTiles=animateArtwork?null:[];
  for(let index=metrics.startIndex;index<metrics.endIndex;index++){
   const b=bookmarks[index];if(!b)continue;let tile=mountedTiles.get(b.id);
   if(!tile){tile=createTile();mountedTiles.set(b.id,tile);}
@@ -131,12 +151,15 @@ async function render(){
    const preferences={...(prefs[b.id]||defaults(b))};
    slot.append(icon(b,animateArtwork?{...preferences,appearance:'letter'}:preferences,animateArtwork?null:records.get(b.url)));
   }
-  if(!tile.isConnected)grid.append(tile);artworks.push([slot,b]);
+  if(!tile.isConnected){if(deferredTiles)deferredTiles.push(tile);else grid.append(tile);}
+  artworks.push([slot,b]);
  }
  if(version!==renderVersion)return;
  const fits=metrics.height<=innerHeight;document.documentElement.classList.toggle('grid-fits',fits);if(fits&&scrollY)scrollTo(0,0);
  await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b,prefs[b.id]||defaults(b),records.get(b.url),animateArtwork)));
- if(version===renderVersion)initialGridRendered=true;
+ if(version!==renderVersion)return;
+ if(deferredTiles)for(const tile of deferredTiles)grid.append(tile);
+ if(artworks.length)initialGridRendered=true;
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
@@ -236,7 +259,7 @@ async function deleteBookmarks(targets){
 $('batch-delete').onclick=()=>{const chosen=bookmarks.filter(item=>selectedIds.has(item.id));if(chosen.length)deleteBookmarks(chosen);};
 const missCache=createMissCache({read:dbReadMiss,write:dbStoreMiss,prune:dbPruneMisses});
 missCache.prune().catch(()=>{});
-const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:redrawIcon,missCache});
+const acquisitionService=createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource:b=>prefs[b.id]?.source||'auto',onRecord:b=>redrawIcon(b,!pinnedIcon(b)),missCache});
 const {getRecord}=acquisitionService;
 const iconEditor=createIconEditor({records,store,localIcon});
 
@@ -244,7 +267,7 @@ async function load({refreshRecords=false}={}){const v=++loadVersion;try{
  const folder=await ensureManagedFolder();if(v!==loadVersion)return;bookmarks=sorted((folder?.children||[]).filter(n=>n.url&&!isFolderMarker(n)));
  if(!cacheHydrated||refreshRecords){const all=await readRecords().catch(()=>[]);if(v!==loadVersion)return;for(const {key,value}of all)records.set(key,value);cacheHydrated=true;}
  setText('status',!folder?'missingFolder':!bookmarks.length?'emptyFolder':null);await render();if(v!==loadVersion)return;
- const pending=[...new Map(bookmarks.map(b=>[b.url,b])).values()];let i=0;
+ const pending=[...new Map(bookmarks.filter(b=>!pinnedIcon(b)).map(b=>[b.url,b])).values()];let i=0;
  await Promise.all(Array.from({length:6},async()=>{while(i<pending.length&&v===loadVersion){try{await getRecord(pending[i++]);}catch{}}}));
  }catch{setText('status','bookmarksFailed');}}
 async function refreshFromSync(){pendingSyncRefresh=false;const saved=await chrome.storage.local.get(['prefs','order','managedFolderId']);managedFolderId=saved.managedFolderId;prefs=saved.prefs||{};order=saved.order||[];await load({refreshRecords:true});}
@@ -310,7 +333,7 @@ async function openSettings(b){
   colorPicker.close(true);for(const control of dropdowns.values())control.close();
   $('reset').textContent=t('resetButton');$('reset').disabled=false;$('reset').classList.remove('reset-done');$('site-name').textContent=b.title;syncControls();$('upload').value='';setDialogStatus(null);fillSources();updatePreview(false);dialog.classList.remove('is-closing');document.documentElement.classList.add('modal-open');dialog.showModal();dialog.scrollTop=0;dialog.animate([{opacity:0},{opacity:1}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:motionMs('time-180',180),easing:'ease-out'});
 
-  if(draft.appearance!=='letter'){const token=session,initialRecord=records.get(b.url);getRecord(b,false,draft.source).then(record=>{if(token!==session||active!==b||!dialog.open||record===initialRecord)return;choices=record?.items||[];fillSources();updatePreview();}).catch(()=>{});}
+  if(!pinnedIcon(b)&&draft.appearance!=='letter'){const token=session,initialRecord=records.get(b.url);getRecord(b,false,draft.source).then(record=>{if(token!==session||active!==b||!dialog.open||record===initialRecord)return;choices=record?.items||[];fillSources();updatePreview();}).catch(()=>{});}
 
 }
 let backdropPress=null;
@@ -338,9 +361,9 @@ $('reset').onclick=async()=>{
   button.disabled=false;button.textContent=t('resetDone');button.classList.add('reset-done');setDialogStatus(null);
   setTimeout(()=>{if(token===session){button.textContent=t('resetButton');button.classList.remove('reset-done');}},1600);
 };
-$('form').onsubmit=async e=>{e.preventDefault();const b=active;const next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b);closeSettings();}catch{setDialogStatus('saveFailed');}};
+$('form').onsubmit=async e=>{e.preventDefault();const b=active,next={...prefs,[b.id]:{...draft}};try{await chrome.storage.local.set({prefs:next});prefs=next;redrawIcon(b,true);closeSettings();}catch{setDialogStatus('saveFailed');}};
 installScrollEffects(document.querySelector('.top-blur'));
-function requestVirtualRender(){if(!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
+function requestVirtualRender(){if(!virtualRenderReady||!gridVisible||viewportFrame)return;viewportFrame=requestAnimationFrame(()=>{viewportFrame=0;void render();});}
 const gridVisibilityObserver=new IntersectionObserver(entries=>{gridVisible=entries.some(entry=>entry.isIntersecting);if(gridVisible)requestVirtualRender();},{rootMargin:'280px'});
 gridVisibilityObserver.observe(grid);
 addEventListener('scroll',requestVirtualRender,{passive:true});
@@ -350,7 +373,7 @@ addEventListener('yiu-languagechange',()=>{
   applyTranslations();render();syncBatchBar();colorPicker.refreshLocale();
   if(active){fillSources();syncControls();updatePreview();$('reset').textContent=t($('reset').classList.contains('reset-done')?'resetDone':$('reset').disabled?'resetting':'resetButton');}
 });
-try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();}catch{setText('status','extensionOnly');}
+try{const saved=await chrome.storage.local.get(['prefs','order','syncStatus','managedFolderId']);managedFolderId=saved.managedFolderId;cloudBusy=['checking','syncing'].includes(saved.syncStatus?.state);prefs=saved.prefs||{};for(const value of Object.values(prefs))if(value.color==='#ffffff'&&!value.customColor)value.color=null;order=saved.order||[];for(const event of ['onCreated','onRemoved','onChanged','onMoved','onChildrenReordered'])chrome.bookmarks[event].addListener(bookmarkReload);chrome.storage.onChanged.addListener((changes,area)=>{if(area!=='local')return;if(changes.syncStatus)cloudBusy=['checking','syncing'].includes(changes.syncStatus.newValue?.state);if(changes.restoreRevision){if(dialog.open)pendingSyncRefresh=true;else refreshFromSync();return;}if(changes.syncRevision){if(dialog.open){prefs=changes.prefs?.newValue||prefs;order=changes.order?.newValue||order;pendingSyncRefresh=true;return;}refreshFromSync();return;}if(changes.settings&&changes.settings.newValue?.iconTemplate!==changes.settings.oldValue?.iconTemplate)load();if(changes.prefs){prefs=changes.prefs.newValue||{};render();}if(changes.order){const next=changes.order.newValue||[];if(JSON.stringify(next)!==JSON.stringify(order)){order=next;animateOrder(sorted(bookmarks).map(b=>b.id));}}});await load();virtualRenderReady=true;}catch{setText('status','extensionOnly');}
 
 function checkCloudSync(){if(globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-sync-check').catch(()=>{});}
 addEventListener('online',checkCloudSync);checkCloudSync();
