@@ -35,8 +35,13 @@
  --artwork-dim:.94;
  --artwork-dim-mid:.97;
  --artwork-shade:.055;
+ --danger:#d93b4a;
+ --on-danger:#fff;
  --scroll-idle:900ms;
  --action-feedback-hold:1100ms;
  --scroll-thumb-width:5px;
  --scroll-hit-width:10px;
 }
+@media(prefers-color-scheme:dark){:root{--danger:#ff737d;--on-danger:#2d090d}}
+html[data-theme="light"]{--danger:#d93b4a;--on-danger:#fff}
+html[data-theme="dark"]{--danger:#ff737d;--on-danger:#2d090d}

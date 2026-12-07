@@ -9,6 +9,7 @@ export async function thirdPartyURL(pageURL){const {settings}=await chrome.stora
 
 export function cloudFileURL(value){
  const url=new URL(value),path=url.pathname.replace(/\/+$/,'');
+ if(!['http:','https:'].includes(url.protocol)||url.username||url.password||url.hash)throw new Error('invalidCloudURL');
  const directoryPath=url.pathname.endsWith('/')||path===''||/\/remote\.php\/dav\/files\/[^/]+$/.test(path)||(url.hostname==='app.koofr.net'&&path==='/dav/Koofr')||(['dav.jianguoyun.com','dav.box.com'].includes(url.hostname)&&path==='/dav')||(!path.split('/').at(-1).includes('.'));
  if(url.hostname==='dav.jianguoyun.com'&&['/dav','/dav/','/dav/yius-tab.json'].includes(url.pathname))url.pathname='/dav/YiusTab/yius-tab.json';
  else if(directoryPath)url.pathname=path+'/yius-tab.json';

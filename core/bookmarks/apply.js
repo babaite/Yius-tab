@@ -5,7 +5,7 @@ import {isFolderMarker,ensureManagedFolder} from '../../sync/folder.js';
 export function createSnapshotApplier({api,writeRecords,now,blobs,getGeneration,setApplying}){
  async function apply(data,local,meta,runGeneration){
   if(getGeneration()!==runGeneration)throw failure('syncLocalChanged');
-  const saved=await api.storage.local.get(['prefs','order','settings','managedFolderId','managedFolderIdentity']);const currentSites=(findFolder(await api.bookmarks.getTree(),saved.managedFolderId,saved.managedFolderIdentity)?.children||[]).filter(b=>webURL(b.url)&&!isFolderMarker(b));
+  const saved=await api.storage.local.get(['prefs','order','settings','managedFolderId']);const currentSites=(findFolder(await api.bookmarks.getTree(),saved.managedFolderId)?.children||[]).filter(b=>webURL(b.url)&&!isFolderMarker(b));
   if(!equal(currentSites.map(({id,title,url})=>({id,title,url})),local.sites.map(({id,title,url})=>({id,title,url}))))throw failure('syncLocalChanged');
   if(!equal(saved.order||[],local.rawOrder)||!equal(saved.prefs||{},local.rawPrefs))throw failure('syncLocalChanged');
 

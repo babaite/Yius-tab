@@ -1,4 +1,5 @@
 import {dbCached,dbStore,dbReadRecords,dbWriteRecords} from './icon-db.js';
+export {dbReadMiss,dbStoreMiss,dbPruneMisses} from '../../core/storage/icon-records.js';
 export async function cached(key){return dbCached(key);}
 export async function store(key,value){return dbStore(key,value);}
 export async function readRecords(){return dbReadRecords();}
