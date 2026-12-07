@@ -19,7 +19,11 @@
  --radius-icon:32px;
  --radius-preview:48px;
  --icon-edge-light:#00000018;--icon-edge-dark:transparent;
+ --icon-border-highlight:#ffffff99;
+ --icon-border-highlight-bottom:#ffffff66;
+ --icon-border-outer:#1d27351c;
+ --icon-border-shadow:#1d273514;
 }
-@media(prefers-color-scheme:dark){:root{--icon-edge-light:transparent;--icon-edge-dark:#ffffff26}}
+@media(prefers-color-scheme:dark){:root{--icon-edge-light:transparent;--icon-edge-dark:#ffffff26;--icon-border-outer:#00000052;--icon-border-shadow:#00000038}}
 html[data-theme=light]{--icon-edge-light:#00000018;--icon-edge-dark:transparent}
-html[data-theme=dark]{--icon-edge-light:transparent;--icon-edge-dark:#ffffff26}
+html[data-theme=dark]{--icon-edge-light:transparent;--icon-edge-dark:#ffffff26;--icon-border-outer:#00000052;--icon-border-shadow:#00000038}
