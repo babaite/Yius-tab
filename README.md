@@ -31,6 +31,10 @@ To update, replace the files in the same folder and hit reload. Loading from a n
 
 Local first. Nothing is uploaded unless you turn on sync. Details in [PRIVACY.md](PRIVACY.md).
 
+## Feedback
+
+Found a bug or have an idea? Open an issue.
+
 ## Credits
 
 A derivative of [Bliphome](https://github.com/folletto/Bliphome) by Erin Casali, substantially rewritten and extended. Licensed under [BSD-2-Clause](LICENSE). Third-party notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

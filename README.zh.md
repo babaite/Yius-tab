@@ -31,6 +31,10 @@ Yiu's tab 把书签文件夹变成一个干净的图标网格。没有账号、�
 
 本地优先。只有你主动开启同步后才会上传数据，详见 [PRIVACY.md](PRIVACY.md)。
 
+## 反馈
+
+遇到问题或有想法？欢迎提 Issue。
+
 ## 来源
 
 本项目基于 [Bliphome](https://github.com/folletto/Bliphome)（Erin Casali）改造并大幅重写。使用 [BSD-2-Clause](LICENSE) 许可证；第三方声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
