@@ -5,16 +5,18 @@ import {createIconDiagnostic} from './diagnostics.js';
 export function createIconAcquisition({records,cached,store,discover,download,appStoreMatches,thirdPartyURL,uiError,getSource,onRecord,onDiagnostic=()=>{},missCache,now=()=>Date.now()}){
  const jobs=new Map();
  const stateOf=error=>error?.iconState===ICON_STATE.MISS?ICON_STATE.MISS:ICON_STATE.UNKNOWN;
+ const jobKey=(url,force,source)=>JSON.stringify([url,source,Boolean(force)]);
 
  async function getRecord(b,force=false,source=getSource(b)){
-  if(jobs.has(b.url))await jobs.get(b.url).catch(()=>{});
+  const key=jobKey(b.url,force,source);
+  if(jobs.has(key))return jobs.get(key);
   const work=(async()=>{
    let record=records.get(b.url)||await cached(b.url).catch(()=>null);
    if(record)records.set(b.url,record);
    const save=async patch=>{
     const next={items:[],time:0,...record,...records.get(b.url),...patch};
-    try{await store(b.url,next);}catch(error){error.stage||='storage';onDiagnostic(createIconDiagnostic({stage:'storage',state:'unknown',source:b.url,error,now:now()}));throw error;}
-    record=next;records.set(b.url,record);onRecord(b);
+    try{record=await store(b.url,next)||{...next,preview:true};}catch(error){error.stage||='storage';onDiagnostic(createIconDiagnostic({stage:'storage',state:'unknown',source:b.url,error,now:now()}));throw error;}
+    records.set(b.url,record);onRecord(b);
    };
    const knownMiss=async(kind,url)=>force?false:Boolean(await Promise.resolve(missCache?.isMiss(b.url,{kind,url})).catch(()=>false));
    const rememberMisses=async sources=>{if(missCache&&sources.length)await missCache.rememberMany(b.url,sources).catch(()=>{});};
@@ -66,8 +68,9 @@ export function createIconAcquisition({records,cached,store,discover,download,ap
    }
    return record||{items:[],time:0};
   })();
-  jobs.set(b.url,work);
-  try{return await work;}finally{if(jobs.get(b.url)===work)jobs.delete(b.url);}
+  jobs.set(key,work);
+  try{return await work;}finally{if(jobs.get(key)===work)jobs.delete(key);}
  }
- return {getRecord,retryAll(){},dispose(){}};
+ async function whenIdle(url){await Promise.allSettled([...jobs].filter(([key])=>JSON.parse(key)[0]===url).map(([,work])=>work));}
+ return {getRecord,whenIdle,retryAll(){},dispose(){}};
 }

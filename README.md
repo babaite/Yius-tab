@@ -1,12 +1,12 @@
 [中文](README.md) | [English](README.en.md)
 
-# Yiu’s tab
+# Yiu's tab
 
 简洁的 Chrome 新标签页扩展。通过浏览器书签管理网站，支持高清图标、拖动排序、外观调整与 WebDAV 同步。
 
-![Yiu’s tab 新标签页：真实图标、向下滚动时的顶部渐变模糊](docs/screenshots/newtab-light.png)
+![Yiu's tab 新标签页：真实图标、向下滚动时的顶部渐变模糊](docs/screenshots/newtab-light.png)
 
-![Yiu’s tab 深色模式：向下滚动时的顶部渐变模糊](docs/screenshots/newtab-dark.png)
+![Yiu's tab 深色模式：向下滚动时的顶部渐变模糊](docs/screenshots/newtab-dark.png)
 
 ## 功能
 
@@ -17,6 +17,7 @@
 - 已缓存图标在新标签页和刷新后直接呈现，不重复播放加载淡入；单个次要候选源超时也不会导致整组图标反复重拉。
 - 只要某个图标保存过设置就会永久锁定，即使仍选择“质量最佳”和默认缩放，也不会再后台请求或替换；只有从未保存过设置的自动图标会继续择优并播放切换动画。
 - Option / Alt 点击网站图标调整外观；Option / Alt 点击空白区域打开扩展设置。首次安装的空白页面会显示对应设备的按键与鼠标图标指引。
+- 图标候选只在本机预览；只有点击图标设置中的“保存”后，图标记录才会参与云同步。
 - Option / Alt + Shift 点击网格空白处进入删除提示模式，图标会抖动；点击左上角圆点或按 Option / Alt 点击图标可删除单个网站。按 Escape 退出，不提供多选或批量删除按钮。
 - 完整配置导入、导出与可选 WebDAV 自动同步，包含书签、图标与外观设置。
 - 设置页显示同步状态、上次成功时间、冲突数量和手动同步入口，并提供连接测试与往返延迟。
@@ -42,13 +43,29 @@ WebDAV 默认关闭，服务器地址和凭据默认为空。在扩展设置中�
 ## 代码结构
 
 
+## 仓库结构
+
+仓库根目录就是 `Yiu's tab` 项目源码，可直接执行构建和测试命令。
+
+| 路径 | 用途 | Git |
+|---|---|---|
+| `core/`、`newtab/`、`options/`、`sync/`、`ui/` | 扩展运行时代码 | 跟踪 |
+| `tests/`、`tools/` | 自动化测试、打包与维护脚本 | 跟踪 |
+| `docs/` | 当前版本截图和说明资源 | 跟踪 |
+| `dist/` | 本机构建结果 | 忽略 |
+| `artifacts/releases/` | 历史 ZIP、CRX 和校验值 | 本机保留 |
+| `archive/history/` | 旧源码、审核报告和 UI 记录 | 本机保留 |
+| `archive/reference/` | 第三方参考快照 | 本机保留 |
+
+`archive/` 与 `artifacts/` 中的大文件、审核材料和第三方快照不进入 Git，但会持续保存在项目目录中。同步格式、存储键和书签标记中的 `yius-tab` 标识用于兼容已有数据和云端配置，不随显示名称修改。
+
 生成扩展安装包：
 
 ```sh
 python3 tools/package.py
 ```
 
-构建结果位于 `dist/Yius-tab-1.06.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
+构建结果位于 `dist/Yius-tab-1.07.zip`，同时生成可直接加载的 `dist/extension/`。打包本身不需要 JavaScript 构建依赖。
 
 ## 测试
 

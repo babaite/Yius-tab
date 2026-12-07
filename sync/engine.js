@@ -174,6 +174,24 @@ export function createSyncEngine({
       const proof=await cursorProof(log,log.changes.length);
       meta={...meta,remoteCursor:log.changes.length,cursor_prefix_hash:proof.prefix_hash,last_applied_change_hash:proof.last_change_hash,lastTruncationRecovery:{...reset,recoveredAt:now()}};
       await api.storage.local.set({syncState:meta});
+     }else if(options.recovery&&options.resolution){
+      meta={
+       ...meta,
+       entities:{},
+       base:null,
+       pendingChanges:[],
+       remoteCursor:0,
+       cursor_prefix_hash:null,
+       last_applied_change_hash:null,
+       lastResetDiagnostics:{...reset,resolvedBy:options.resolution,resolvedAt:now()},
+       lastTruncationRecovery:null,
+       logId:log.log_id,
+       conflicts:null,
+       dirty:true
+      };
+      cachedRemote=false;
+      if(options.resolution==='local')log=emptyLog();
+      await api.storage.local.set({syncState:meta});
      }else throw resetFailure(reset,pulled.etag);
     }
     let remoteEntities,remoteData;

@@ -1,4 +1,3 @@
-import {sendRequest} from '../protocol.js';
 import {MAX_ICON_ITEMS} from '../../sync/model.js';
 
 let database,opening;
@@ -23,16 +22,15 @@ function open(){
  opening=work.then(db=>db,error=>{opening=null;throw error;});
  return opening;
 }
-function changed(){if(globalThis.chrome?.runtime?.id)sendRequest(chrome,'yiu-icons-changed').catch(()=>{});}
 export async function dbCached(key){const db=await open();return new Promise((resolve,reject)=>{const r=db.transaction('icons').objectStore('icons').get(key);r.onsuccess=()=>resolve(validIconRecord(r.result)?r.result:null);r.onerror=()=>reject(r.error);});}
-export async function dbStore(key,value){await dbWriteRecords([{key,value}],false);changed();}
+export async function dbStore(key,value){const preview={...value,preview:true};await dbWriteRecords([{key,value:preview}],false);return preview;}
+export async function dbCommit(key,value){const committed={...value,preview:false};await dbWriteRecords([{key,value:committed}],false);return committed;}
 export async function dbReadRecords(){const db=await open();return new Promise((resolve,reject)=>{const tx=db.transaction('icons'),out=[],r=tx.objectStore('icons').openCursor();r.onsuccess=()=>{const c=r.result;if(c){if(validIconRecord(c.value))out.push({key:c.key,value:c.value});c.continue();}};tx.oncomplete=()=>resolve(out);tx.onerror=()=>reject(tx.error);});}
-export async function dbWriteRecords(entries,notify=true){
+export async function dbWriteRecords(entries){
  for(const entry of entries)if(!validIconRecord(entry.value))throw Object.assign(new Error('invalidIconRecord'),{stage:'storage'});
  const db=await open();
  try{await new Promise((resolve,reject)=>{const tx=db.transaction('icons','readwrite');for(const entry of entries)tx.objectStore('icons').put(entry.value,entry.key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}
  catch(error){error.stage='storage';throw error;}
- if(notify)changed();
 }
 export async function dbReadMiss(key){const db=await open();return new Promise((resolve,reject)=>{const r=db.transaction('logo-misses').objectStore('logo-misses').get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});}
 export async function dbStoreMiss(key,value){const db=await open();await new Promise((resolve,reject)=>{const tx=db.transaction('logo-misses','readwrite');tx.objectStore('logo-misses').put(value,key);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});}

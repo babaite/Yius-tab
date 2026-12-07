@@ -45,7 +45,7 @@ function validIconItem(item){
  validAsset(item);
 }
 export function validateIconRecordValue(url,record){
- if(!webURL(url)||!record||!Number.isFinite(record.time)||record.time<0||!Array.isArray(record.items)||record.items.length>MAX_ICON_ITEMS||(record.algorithm!==undefined&&(!Number.isFinite(record.algorithm)||record.algorithm<0)))throw new Error('syncInvalidData');
+ if(!webURL(url)||!record||!Number.isFinite(record.time)||record.time<0||!Array.isArray(record.items)||record.items.length>MAX_ICON_ITEMS||(record.algorithm!==undefined&&(!Number.isFinite(record.algorithm)||record.algorithm<0))||(record.preview!==undefined&&typeof record.preview!=='boolean'))throw new Error('syncInvalidData');
  for(const item of record.items.filter(Boolean))validIconItem(item);
  for(const item of [record.upload,record.thirdParty,record.appStore].filter(Boolean))validAsset(item);
  return record;
