@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
-    <img alt="Yiu's tab" src="docs/logo-light.svg" width="240">
-  </picture>
+  <img alt="Yiu's tab" src="docs/logo.svg" width="240">
 </p>
 
 <h3 align="center">安静、轻快的新标签页，由你的书签驱动。<br>A quiet, fast new tab page built on your bookmarks.</h3>
