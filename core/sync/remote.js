@@ -1,11 +1,8 @@
 import {failure} from '../errors.js';
-import {validateData} from '../../sync/model.js';
-import {iconURL} from '../config/settings.js';
 import {strong} from '../net/webdav.js';
 import {
   CHANGE_LOG_FORMAT,
   CHANGE_LOG_SCHEMA,
-  logFromSnapshot,
   newULID,
   validateChangeLog
 } from './change-log.js';
@@ -21,24 +18,21 @@ export function conflictDirectory(config){
 export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
  function emptyLog(){const time=now();return {format:CHANGE_LOG_FORMAT,schema:CHANGE_LOG_SCHEMA,log_id:newULID(time),created_at:time,documents:{settings:newULID(time+1),order:newULID(time+2)},changes:[]};}
 
- async function decodeLog(response,device_id){
+ async function decodeLog(response){
   let value;
   try{value=JSON.parse(new TextDecoder().decode(await bytes(response,CHANGE_LOG_LIMIT)));}catch{throw failure('syncInvalidData','change-log-json');}
-  if(value?.format==='yius-tab-sync'&&value.schema===1){
-   validateData(value.data);iconURL(value.data.iconTemplate,'https://example.com/');
-   return {log:await logFromSnapshot(value.data,{device_id}),migrated:true};
-  }
-  return {log:validateChangeLog(value),migrated:false};
+  return validateChangeLog(value);
  }
 
- async function readLog(config,device_id,knownEtag){
+ async function readLog(config,knownEtag){
   const etag=knownEtag!==undefined?knownEtag:await readTag(config);
-  if(!etag)return {log:null,etag:null,missing:true,migrated:false};
+  if(!etag)return {log:null,etag:null,missing:true};
   const response=await request(config,'GET',config.url,{limit:CHANGE_LOG_LIMIT});
-  if(response.status===404)return {log:null,etag:null,missing:true,migrated:false};
+  if(response.status===404)return {log:null,etag:null,missing:true};
   if(!response.ok)throw failure('syncHTTP',response.status);
-  const decoded=await decodeLog(response,device_id);
-  return {etag,...decoded};
+ const responseTag=response.headers.get('etag');
+ if(strong(responseTag)&&responseTag!==etag)throw failure('syncRace','read-etag-mismatch');
+  return {etag,log:await decodeLog(response)};
  }
 
  async function writeLog(config,log,etag){

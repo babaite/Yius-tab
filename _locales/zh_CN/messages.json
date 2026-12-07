@@ -467,6 +467,21 @@
   "syncNowAction": {
     "message": "立即同步"
   },
+  "syncResetLogId": {
+    "message": "原因：远端日志 ID 已变化。"
+  },
+  "syncResetEmptyLog": {
+    "message": "原因：远端变更记录变为空。"
+  },
+  "syncResetCursorOverrun": {
+    "message": "原因：本地游标超出远端记录长度。"
+  },
+  "syncResetPrefixMismatch": {
+    "message": "原因：远端历史前缀与本地基线不再一致。"
+  },
+  "syncResetLastChangeMismatch": {
+    "message": "原因：远端游标末条记录与本地基线不再一致。"
+  },
   "syncTestConnection": {
     "message": "测试连接"
   },

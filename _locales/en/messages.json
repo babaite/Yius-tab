@@ -467,6 +467,21 @@
   "syncNowAction": {
     "message": "Sync now"
   },
+  "syncResetLogId": {
+    "message": "Reason: the remote log ID changed."
+  },
+  "syncResetEmptyLog": {
+    "message": "Reason: the remote change log became empty."
+  },
+  "syncResetCursorOverrun": {
+    "message": "Reason: the local cursor exceeds the remote log length."
+  },
+  "syncResetPrefixMismatch": {
+    "message": "Reason: the remote history prefix no longer matches the local baseline."
+  },
+  "syncResetLastChangeMismatch": {
+    "message": "Reason: the remote change at the local cursor no longer matches the baseline."
+  },
   "syncTestConnection": {
     "message": "Test connection"
   },
