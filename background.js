@@ -9,7 +9,13 @@ async function ensureThemeObserver(){
   if(!creating)creating=chrome.offscreen.createDocument({url:'theme-observer.html',reasons:['MATCH_MEDIA'],justification:'Observe the system color scheme to keep the extension toolbar icon visible.'}).finally(()=>creating=null);
   await creating;
 }
-async function setTheme(dark){if(lastTheme==='planet')return;lastTheme='planet';const paths=Object.fromEntries([16,32,48,128].map(size=>[size,`icon/icon${size}.png`]));try{await chrome.action.setIcon({path:paths});}catch(error){lastTheme=undefined;throw error;}}
+async function setTheme(dark){
+  const theme=dark?'moon':'earth';
+  if(lastTheme===theme)return;
+  lastTheme=theme;
+  const paths=Object.fromEntries([16,32,48,128].map(size=>[size,`icon/${theme}${size}.png`]));
+  try{await chrome.action.setIcon({path:paths});}catch(error){lastTheme=undefined;throw error;}
+}
 chrome.runtime.onMessage.addListener(createMessageRouter({api:chrome,handlers:{'yiu-theme':async({dark})=>{await setTheme(dark);return {ok:true};}}}));
 chrome.runtime.onInstalled.addListener(()=>ensureThemeObserver().catch(()=>{}));
 chrome.runtime.onStartup.addListener(()=>ensureThemeObserver().catch(()=>{}));
