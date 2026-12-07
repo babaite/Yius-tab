@@ -36,6 +36,10 @@ jobs:
           - 修复无法授予网站访问权限时，自定义图标来源未能保存的问题。
             Fixed a custom icon source not being saved when website access was not granted.
 
+          > **建议：** 所有设备统一升级到 1.07C。与旧版本混用时，旧设备可能反复出现手动冲突提示。
+          >
+          > **Recommendation:** Upgrade every device to 1.07C. When mixed with older builds, the older devices may keep prompting for manual conflicts.
+
           下载附件 `Yius-tab-1.07C.zip`，解压后在 `chrome://extensions` 加载。
           Download `Yius-tab-1.07C.zip`, unzip it, and load it from `chrome://extensions`.
           EOF
@@ -44,9 +48,9 @@ jobs:
               cat > release-notes.txt <<'EOF'
           ## Yiu's tab 1.07B
 
-          > **注意：** 此版本的云同步与 1.07A 及更早版本不兼容。请先将所有设备升级到 1.07B 或更高版本，再启用同步。
+          > **注意：** 自 1.06A 起，同步使用新的变更日志格式，与 1.0 的旧同步格式不兼容。从 1.0 升级的设备请先导出备份或保留旧配置，再启用同步。
           >
-          > **Note:** Cloud sync in this version is incompatible with 1.07A and earlier. Upgrade every device to 1.07B or later before enabling sync.
+          > **Note:** Starting with 1.06A, sync uses the new change-log format, which is incompatible with the old sync format in 1.0. If upgrading from 1.0, export a backup before enabling sync.
 
           - 图标编辑、删除与同步稳定性改进。
             Icon editing, deletion, and sync reliability improvements.
