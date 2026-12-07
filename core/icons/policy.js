@@ -1,7 +1,10 @@
 export const ICON_ALGORITHM=4;
 export function siteRefreshDue(record,force=false,now=Date.now()){
  if(force||!record||record.algorithm!==ICON_ALGORITHM)return true;
- return record.algorithm!==ICON_ALGORITHM||!record.items?.length||record.unknownSources?.length>0||now-(record.time||0)>7*86400000||record.items?.length&&record.items.every(i=>!i.vector&&Math.min(i.width||0,i.height||0)<72)&&now-(record.time||0)>15*60000;
+ const items=Array.isArray(record.items)?record.items:[],age=now-(record.time||0);
+ if(!items.length)return true;
+ if(age>7*86400000)return true;
+ return items.every(item=>!item.vector&&!item.glyph&&Math.min(item.width||0,item.height||0)<72)&&age>24*60*60000;
 }
 export function thirdPartyRefreshDue(record,endpoint,force=false,now=Date.now()){
  if(force)return true;

@@ -35,7 +35,7 @@ let bookmarks=[],prefs={},order=[],active=null,draft=null,choices=[],loadVersion
 let dialogMessageTimer,cacheHydrated=false,cloudBusy=false,bookmarkTimer,renderVersion=0;
 const records=new Map(),artworkVersions=new WeakMap(),objectURLs=new WeakMap();
 const mountedTiles=new Map(),selectedIds=new Set(),deletingIds=new Set();
-let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true;
+let batchMode=false,batchDeleting=false,pendingBatchReload=false,virtualMetrics=null,viewportFrame=0,gridVisible=true,initialGridRendered=false;
 const DELETE_ANIMATION_MS=180;
 function blobURL(blob){if(!objectURLs.has(blob))objectURLs.set(blob,URL.createObjectURL(blob));return objectURLs.get(blob);}
 
@@ -119,7 +119,7 @@ async function showArtwork(slot,b,p=prefs[b.id]||defaults(b),record=records.get(
 }
 function redrawIcon(b){for(const other of bookmarks.filter(x=>x.url===b.url)){const tile=mountedTiles.get(other.id);if(tile)showArtwork(tile.querySelector('.icon-slot'),other);}}
 async function render(){
- const version=++renderVersion,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
+ const version=++renderVersion,animateArtwork=initialGridRendered,metrics=measureGrid();virtualMetrics=metrics;grid.style.height=metrics.height+'px';
  const keep=new Set(bookmarks.slice(metrics.startIndex,metrics.endIndex).map(b=>b.id));if(pointerDrag?.id)keep.add(pointerDrag.id);
  for(const [id,tile] of mountedTiles)if(!keep.has(id)&&!deletingIds.has(id)){mountedTiles.delete(id);tile.remove();}
  const artworks=[];
@@ -127,12 +127,16 @@ async function render(){
   const b=bookmarks[index];if(!b)continue;let tile=mountedTiles.get(b.id);
   if(!tile){tile=createTile();mountedTiles.set(b.id,tile);}
   updateTile(tile,b,index,metrics);const slot=tile.querySelector('.icon-slot');
-  if(!slot.firstElementChild)slot.append(icon(b,{...(prefs[b.id]||defaults(b)),appearance:'letter'},null));
+  if(!slot.firstElementChild){
+   const preferences={...(prefs[b.id]||defaults(b))};
+   slot.append(icon(b,animateArtwork?{...preferences,appearance:'letter'}:preferences,animateArtwork?null:records.get(b.url)));
+  }
   if(!tile.isConnected)grid.append(tile);artworks.push([slot,b]);
  }
  if(version!==renderVersion)return;
  const fits=metrics.height<=innerHeight;document.documentElement.classList.toggle('grid-fits',fits);if(fits&&scrollY)scrollTo(0,0);
- await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b)));
+ await Promise.all(artworks.map(([slot,b])=>showArtwork(slot,b,prefs[b.id]||defaults(b),records.get(b.url),animateArtwork)));
+ if(version===renderVersion)initialGridRendered=true;
 }
 async function navigate(url,newTab=false,active=false){try{if(newTab)await chrome.tabs.create({url,active});else await chrome.tabs.update({url});}catch{setText('status','openFailed');}}
 function animateOrder(ids) {
