@@ -514,8 +514,5 @@
   },
   "syncRemoteReset": {
     "message": "The sync history in the drive does not match this computer. Sync is paused so your data is not overwritten."
-  },
-  "syncRecoveryCount": {
-    "message": "Choose whether to keep this computer’s content or the drive’s content."
   }
 }

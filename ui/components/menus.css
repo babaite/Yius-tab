@@ -32,8 +32,6 @@
 .source-option:not([aria-haspopup])[aria-checked=true] .source-mark::before{content:'✓';font-size:13px}
 .source-option:hover,.source-option:focus-visible,.source-option.is-browsing,.source-candidate:hover,.source-candidate:focus-visible,.source-candidate[aria-checked=true]{background:color-mix(in srgb,var(--text) 4.5%,var(--panel))}
 .source-option:active,.source-candidate:active{background:color-mix(in srgb,var(--text) 7%,var(--panel));transform:scale(.99)}
-.source-option.is-loading .source-mark svg{display:none}
-.source-option.is-loading .source-mark::after{content:'';width:14px;height:14px;border:1.8px solid currentColor;border-right-color:transparent;border-radius:var(--radius-circle);corner-shape:round;animation:loader-spin var(--time-850) linear infinite}
 .source-child{background:color-mix(in srgb,var(--text) 1.5%,var(--panel));z-index:51}
 .source-candidate{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:8px;border:0;border-radius:var(--radius-button);corner-shape:var(--corner-g2);background:transparent;color:var(--text);text-align:left;outline:none!important;transition:background-color var(--time-140) ease,transform var(--time-100) ease}
 .source-thumbnail{display:grid;place-items:center;overflow:hidden;width:36px;height:36px;flex:0 0 36px;border-radius:var(--radius-11);corner-shape:var(--corner-g2);background:color-mix(in srgb,var(--text) 3%,var(--panel));font-size:20px}
@@ -42,6 +40,7 @@
 .source-app-name{display:block;overflow:hidden;text-overflow:ellipsis;max-width:146px;font-size:12px;line-height:1.4}
 .source-dimensions{display:block;font-size:11px;line-height:1.5;color:color-mix(in srgb,var(--text) 60%,transparent)}
 .source-empty{display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:14px 12px;font-size:12px;line-height:1.5;color:color-mix(in srgb,var(--text) 68%,transparent)}
+.source-empty.is-loading::before{content:'';width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:var(--radius-circle);corner-shape:round;animation:loader-spin var(--time-850) linear infinite}
 .source-back{display:none;width:100%;padding:10px 12px;margin-bottom:4px;border:0;border-radius:var(--radius-9);corner-shape:var(--corner-g2);background:transparent;color:var(--text);font-size:13px;text-align:left;outline:none!important}
 .source-back.is-needed{display:block}
 .source-back:hover,.source-back:focus-visible{background:color-mix(in srgb,var(--text) 4.5%,var(--panel))}
