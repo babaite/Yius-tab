@@ -70,9 +70,10 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   const started=performance.now();
   try{
    const etag=await readTag(config,config.url,{allowDisabled:true});
-   return {reachable:true,latencyMs:Math.round(performance.now()-started),hasRemoteFile:Boolean(etag)};
+   return {reachable:true,compatible:true,latencyMs:Math.round(performance.now()-started),hasRemoteFile:Boolean(etag)};
   }catch(error){
-   return {reachable:false,latencyMs:Math.round(performance.now()-started),errorKey:error.uiKey||error.message||'syncNetworkFailure'};
+   const errorKey=error.uiKey||error.message||'syncNetworkFailure';
+   return {reachable:!['syncOffline','syncNetworkFailure'].includes(errorKey),compatible:false,latencyMs:Math.round(performance.now()-started),errorKey};
   }
  }
 

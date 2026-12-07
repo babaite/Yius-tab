@@ -7,4 +7,10 @@ export function iconURL(template,pageURL){
 }
 export async function thirdPartyURL(pageURL){const {settings}=await chrome.storage.local.get('settings');return iconURL(settings?.iconTemplate||DEFAULT_ICON_TEMPLATE,pageURL);}
 
-export function cloudFileURL(value){const url=new URL(value);if(url.hostname==='dav.jianguoyun.com'&&['/dav','/dav/','/dav/yius-tab.json'].includes(url.pathname))url.pathname='/dav/YiusTab/yius-tab.json';else if(url.pathname.endsWith('/'))url.pathname+='yius-tab.json';return url.href;}
+export function cloudFileURL(value){
+ const url=new URL(value),path=url.pathname.replace(/\/+$/,'');
+ const directoryPath=url.pathname.endsWith('/')||path===''||/\/remote\.php\/dav\/files\/[^/]+$/.test(path)||(url.hostname==='app.koofr.net'&&path==='/dav/Koofr')||(['dav.jianguoyun.com','dav.box.com'].includes(url.hostname)&&path==='/dav')||(!path.split('/').at(-1).includes('.'));
+ if(url.hostname==='dav.jianguoyun.com'&&['/dav','/dav/','/dav/yius-tab.json'].includes(url.pathname))url.pathname='/dav/YiusTab/yius-tab.json';
+ else if(directoryPath)url.pathname=path+'/yius-tab.json';
+ return url.href;
+}
