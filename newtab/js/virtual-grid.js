@@ -20,7 +20,8 @@ export function computeGridWindow({
  viewportTop=0,
  viewportHeight=0,
  overscan=GRID_OVERSCAN,
- minHeight=0
+  minHeight=0,
+  adaptiveTop=true
 }={}){
  const safeCount=Math.max(0,Math.floor(finite(count)));
  const available=Math.max(0,finite(gridWidth)-finite(paddingLeft)-finite(paddingRight));
@@ -31,14 +32,16 @@ export function computeGridWindow({
  const stepY=finite(cellHeight)+finite(rowGap);
  const contentWidth=columns*finite(cellWidth)+Math.max(0,columns-1)*finite(columnGap);
  const startX=finite(paddingLeft)+(available-contentWidth)/2;
+ const rowsHeight=rows*finite(cellHeight)+Math.max(0,rows-1)*finite(rowGap);
+ const effectivePaddingTop=adaptiveTop&&rows?Math.max(finite(paddingTop),(finite(viewportHeight)-rowsHeight)/2):finite(paddingTop);
  const top=Math.max(0,finite(viewportTop)-finite(gridTop));
  const bottom=top+Math.max(0,finite(viewportHeight));
- const firstRow=rows?clamp(Math.floor((top-finite(paddingTop)-finite(overscan))/stepY),0,rows-1):0;
- const lastRow=rows?clamp(Math.floor((bottom-finite(paddingTop)+finite(overscan))/stepY),firstRow,rows-1):-1;
+ const firstRow=rows?clamp(Math.floor((top-effectivePaddingTop-finite(overscan))/stepY),0,rows-1):0;
+ const lastRow=rows?clamp(Math.floor((bottom-effectivePaddingTop+finite(overscan))/stepY),firstRow,rows-1):-1;
  const startIndex=rows?firstRow*columns:0;
  const endIndex=rows?Math.min(safeCount,(lastRow+1)*columns):0;
- const contentHeight=finite(paddingTop)+rows*finite(cellHeight)+Math.max(0,rows-1)*finite(rowGap)+finite(paddingBottom);
- return {count:safeCount,columns,rows,startX,stepX,stepY,cellWidth:finite(cellWidth),cellHeight:finite(cellHeight),paddingTop:finite(paddingTop),contentWidth,startIndex,endIndex,firstRow,lastRow,height:Math.max(finite(minHeight),contentHeight),renderedCount:Math.max(0,endIndex-startIndex)};
+ const contentHeight=effectivePaddingTop+rowsHeight+finite(paddingBottom);
+ return {count:safeCount,columns,rows,startX,stepX,stepY,cellWidth:finite(cellWidth),cellHeight:finite(cellHeight),paddingTop:effectivePaddingTop,contentWidth,startIndex,endIndex,firstRow,lastRow,height:Math.max(finite(minHeight),contentHeight),renderedCount:Math.max(0,endIndex-startIndex)};
 }
 
 export function gridPosition(index,metrics){

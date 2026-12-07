@@ -19,11 +19,13 @@ export function createBookmarkSnapshot({api,readRecords,itemRef}){
   data.iconTemplate=saved.settings?.iconTemplate||(!meta.base?remote?.iconTemplate:null)||DEFAULT_ICON_TEMPLATE;
   const urls=new Set(sites.map(site=>site.url)),storedUrls=new Set(),builders=[];
   for(const {key,value}of await readRecords())if(urls.has(key)){
-   const record={items:(value.items||[]).map(()=>null),time:value.time||0,algorithm:value.algorithm||0};
-   builders.push({key,value,record});storedUrls.add(key);
+   const baseRecord=meta.base?.records?.[key];
+   const reusable=baseRecord&&Number(baseRecord.time||0)===Number(value.time||0)&&(baseRecord.items||[]).length===(value.items||[]).length&&Number(baseRecord.algorithm||0)===Number(value.algorithm||0);
+   const record={items:reusable?clone(baseRecord.items):(value.items||[]).map(()=>null),time:value.time||0,algorithm:value.algorithm||0};
+   builders.push({key,value,record,reusable});storedUrls.add(key);
   }
   const jobs=builders.flatMap(builder=>[
-   ...(builder.value.items||[]).map((item,index)=>({builder,index,item,slot:null})),
+   ...(builder.reusable?[]:(builder.value.items||[]).map((item,index)=>({builder,index,item,slot:null}))),
    ...['upload','thirdParty','appStore'].map(slot=>({builder,index:null,item:builder.value[slot],slot}))
   ]).filter(job=>job.item!=null);
   await parallel(jobs,async job=>{const ref=await itemRef(job.item);if(!ref)return;if(job.slot)job.builder.record[job.slot]=ref;else job.builder.record.items[job.index]=ref;});

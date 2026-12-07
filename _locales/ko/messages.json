@@ -101,6 +101,9 @@
   "iconActionHint": {
     "message": "; Option/Alt 키를 누르고 클릭하여 아이콘 설정"
   },
+  "batchModeHint": {
+    "message": "일괄 모드: Option/Alt 키를 누르고 클릭하면 한 개만 삭제됩니다. Escape로 종료합니다."
+  },
   "openFailed": {
     "message": "주소를 열 수 없습니다. 북마크의 URL을 확인하세요."
   },
@@ -455,14 +458,11 @@
   "folderMarkerDuplicate": {
     "message": "중복 폴더 마커가 {count}개 발견되었습니다. 북마크를 확인하세요."
   },
-  "deleteSelected": {
-    "message": "선택 항목 삭제 ({count})"
-  },
   "deleteBookmark": {
     "message": "“{title}” 삭제"
   },
-  "deleteRollback": {
-    "message": "{count}개 항목을 삭제하지 못해 그리드로 복원했습니다."
+  "deleteFailed": {
+    "message": "삭제하지 못해 그리드로 복원했습니다."
   },
   "syncNowAction": {
     "message": "지금 동기화"

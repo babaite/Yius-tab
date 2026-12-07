@@ -77,11 +77,14 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   let tag=response.headers.get('etag');
   if(response.ok&&strong(tag))return tag;
   if(![200,204,405,501].includes(response.status))throw failure('syncHTTP',response.status);
+  return rangeTag(config,url,options);
+ }
+ async function rangeTag(config,url,options={}){
   const {headers={},...requestOptions}=options;
-  response=await request(config,'GET',url,{...requestOptions,headers:{...headers,Range:'bytes=0-0'}});
+  const response=await request(config,'GET',url,{...requestOptions,headers:{...headers,Range:'bytes=0-0'}});
   if(response.status===404)return null;
   if(!response.ok)throw failure('syncHTTP',response.status);
-  tag=response.headers.get('etag');
+  const tag=response.headers.get('etag');
   try{if(response.body)await response.body.cancel();}catch{}
   if(strong(tag))return tag;
   throw failure('syncUnsupported','read-etag');
@@ -99,6 +102,15 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   }else if(![200,405,501].includes(properties.status))throw failure('syncHTTP',properties.status);
   return fallbackTag(config,url,options);
  }
+ async function headTag(config,url=config.url,options={}){
+  if(new URL(url).hostname==='dav.jianguoyun.com')return rangeTag(config,url,options);
+  const response=await request(config,'HEAD',url,options);
+  if(response.status===404)return null;
+  const tag=response.headers.get('etag');
+  if(response.ok&&strong(tag))return tag;
+  if(![200,204,405,501].includes(response.status))throw failure('syncHTTP',response.status);
+  return readTag(config,url,options);
+ }
  async function probe(config,meta,key){
   const keyHash=await hashBlob(new Blob([key]));if(meta.probed===keyHash)return;
   const knownProvider=new URL(config.url).hostname==='dav.jianguoyun.com'&&new URL(config.url).pathname.startsWith('/dav/YiusTab/');
@@ -114,5 +126,5 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
    meta.probed=keyHash;
   }finally{try{await request(config,'DELETE',url);}catch{}}
  }
- return {request,bytes,versionTag,probe,readTag,fallbackTag,consecutiveFailures:()=>consecutiveFailures};
+ return {request,bytes,versionTag,probe,readTag,headTag,fallbackTag,rangeTag,consecutiveFailures:()=>consecutiveFailures};
 }

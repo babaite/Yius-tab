@@ -101,6 +101,9 @@
   "iconActionHint": {
     "message": "; Option/Alt-click to edit icon"
   },
+  "batchModeHint": {
+    "message": "Batch mode: Option/Alt-click an icon to delete that single website; press Escape to exit."
+  },
   "openFailed": {
     "message": "Could not open this address. Check the URL in your bookmarks."
   },
@@ -455,14 +458,11 @@
   "folderMarkerDuplicate": {
     "message": "Detected {count} duplicate folder markers. Please check your bookmarks."
   },
-  "deleteSelected": {
-    "message": "Delete selected ({count})"
-  },
   "deleteBookmark": {
     "message": "Delete “{title}”"
   },
-  "deleteRollback": {
-    "message": "{count} items could not be deleted and were restored to the grid."
+  "deleteFailed": {
+    "message": "Could not delete the bookmark. It was restored to the grid."
   },
   "syncNowAction": {
     "message": "Sync now"

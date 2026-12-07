@@ -3,8 +3,8 @@
 .top-blur::after{content:"";position:absolute;inset:0;opacity:var(--shade-strength);background:linear-gradient(to bottom,rgba(0,0,0,var(--shade-top,.20)) 0%,rgba(0,0,0,var(--shade-mid,.11)) 28%,rgba(0,0,0,var(--shade-low,.035)) 65%,transparent 100%)}
 .top-blur span{backdrop-filter:blur(var(--blur));-webkit-backdrop-filter:blur(var(--blur));opacity:var(--blur-strength);will-change:opacity}
 .top-blur[data-active="false"] span{visibility:hidden}
-.icon-slot{position:relative;width:72px;height:72px;flex:0 0 72px;border-radius:var(--radius-icon);corner-shape:var(--corner-g2);overflow:hidden;isolation:isolate;background-clip:padding-box;transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 0 0 .75px var(--icon-border-outer),0 1px 4px var(--icon-border-shadow)}
-.icon-slot>.icon{position:absolute;inset:0;border-radius:inherit;corner-shape:inherit;background-clip:padding-box;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.icon-slot{position:relative;width:72px;height:72px;flex:0 0 72px;border-radius:var(--radius-icon);corner-shape:var(--corner-g2);overflow:hidden;isolation:isolate;background-clip:padding-box;transform:translateZ(0);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 1px 4px var(--icon-border-shadow)}
+.icon-slot>.icon{position:absolute;inset:0;border-radius:inherit;corner-shape:inherit;background-clip:padding-box;overflow:visible;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .icon-slot.is-changing::after{content:"";position:absolute;inset:0;background:#000;pointer-events:none;animation:icon-shade var(--time-340) var(--ease-artwork) both}
 .icon-incoming{animation:icon-arrive var(--time-340) var(--ease-artwork) both}
 .icon-outgoing{animation:icon-leave var(--time-240) ease-out both;pointer-events:none}

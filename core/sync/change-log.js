@@ -1,5 +1,6 @@
 import {failure} from '../errors.js';
 import {emptyData,equal,merge,stable,validateData,validateIconRecordValue,validateOrderPayload,validateSettingsPayload,validateSiteValue} from '../../sync/model.js';
+import {parallel} from '../tasks/parallel.js';
 
 const ULID_ALPHABET='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const ULID_RE=/^[0-7][0-9A-HJKMNP-TV-Z]{25}$/;
@@ -131,22 +132,23 @@ export async function snapshotToEntities(data,meta={},now=Date.now()){
  const iconIds={...(meta.iconIds||{})},entityIds={...(meta.entityIds||{})};
  entityIds.settings=isULID(entityIds.settings)?entityIds.settings:newULID(now);
  entityIds.order=isULID(entityIds.order)?entityIds.order:newULID(now+1);
- const entities={};
+ const entities={},tasks=[];
  for(const [entityId,site]of Object.entries(data.sites)){
   if(!isULID(entityId))throw failure('syncInvalidData','site-ulid');
   const payload={kind:'site',site};
-  entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};
+  tasks.push({entityId,payload});
  }
  for(const [url,record]of Object.entries(data.records)){
   let entityId=iconIds[url];
   if(!isULID(entityId)){entityId=newULID(now+2);iconIds[url]=entityId;}
   const payload={kind:'icon',url,record};
-  entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};
+  tasks.push({entityId,payload});
  }
  const settingsPayload={kind:'settings',iconTemplate:data.iconTemplate};
- entities[entityIds.settings]={entity_id:entityIds.settings,operation:'upsert',payload:settingsPayload,hash:await hashEntity('upsert',settingsPayload)};
+ tasks.push({entityId:entityIds.settings,payload:settingsPayload});
  const orderPayload={kind:'order',order:[...data.order]};
- entities[entityIds.order]={entity_id:entityIds.order,operation:'upsert',payload:orderPayload,hash:await hashEntity('upsert',orderPayload)};
+ tasks.push({entityId:entityIds.order,payload:orderPayload});
+ await parallel(tasks,async({entityId,payload})=>{entities[entityId]={entity_id:entityId,operation:'upsert',payload,hash:await hashEntity('upsert',payload)};},8);
  return {entities,iconIds,entityIds};
 }
 
