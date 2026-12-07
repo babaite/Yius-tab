@@ -520,5 +520,20 @@
   },
   "syncRemoteReset": {
     "message": "The sync history in the drive does not match this computer. Sync is paused so your data is not overwritten."
+  },
+  "autoResolveConflicts": {
+    "message": "Auto-resolve conflicts"
+  },
+  "autoResolveConflictsHint": {
+    "message": "Resolve conflicts in favor of the cloud. Overridden local changes are kept as a copy you can recover from your drive."
+  },
+  "syncRestoreData": {
+    "message": "Restore data"
+  },
+  "syncUseCloudData": {
+    "message": "Use cloud data"
+  },
+  "syncAutoResolvedCount": {
+    "message": "{count} items were auto-resolved in favor of the cloud. You can restore them."
   }
 }

@@ -1,5 +1,6 @@
 import {failure} from '../errors.js';
 import {strong} from '../net/webdav.js';
+import {parallel} from '../tasks/parallel.js';
 import {
   CHANGE_LOG_FORMAT,
   CHANGE_LOG_SCHEMA,
@@ -15,7 +16,7 @@ export function conflictDirectory(config){
  return url;
 }
 
-export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
+export function createRemoteStore({request,bytes,readTag,listDirectory=async()=>[],now=()=>Date.now()}){
  function emptyLog(){const time=now();return {format:CHANGE_LOG_FORMAT,schema:CHANGE_LOG_SCHEMA,log_id:newULID(time),created_at:time,documents:{settings:newULID(time+1),order:newULID(time+2)},changes:[]};}
 
  async function decodeLog(response){
@@ -73,6 +74,23 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   return target.href;
  }
 
+ async function listConflictFiles(config){
+  const directory=conflictDirectory(config);
+  const urls=await listDirectory(config,directory.href);
+  return urls.filter(href=>/\.json$/i.test(new URL(href).pathname));
+ }
+
+ async function deleteConflicts(config,hrefs){
+  await parallel(hrefs,async href=>{
+   const response=await request(config,'DELETE',href);
+   if(![200,204,404].includes(response.status))throw failure('syncHTTP',response.status);
+  });
+ }
+
+ async function pruneConflicts(config){
+  await deleteConflicts(config,await listConflictFiles(config));
+ }
+
  async function testConnection(config){
   const started=performance.now();
   try{
@@ -84,5 +102,5 @@ export function createRemoteStore({request,bytes,readTag,now=()=>Date.now()}){
   }
  }
 
- return {emptyLog,readLog,writeLog,writeConflict,testConnection};
+ return {emptyLog,readLog,writeLog,writeConflict,listConflictFiles,deleteConflicts,pruneConflicts,testConnection};
 }

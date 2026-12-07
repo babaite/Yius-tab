@@ -520,5 +520,20 @@
   },
   "syncRemoteReset": {
     "message": "网盘里的同步记录和这台电脑对不上。为了不覆盖数据，已经暂停同步。"
+  },
+  "autoResolveConflicts": {
+    "message": "自动处理冲突"
+  },
+  "autoResolveConflictsHint": {
+    "message": "以云端为准解决冲突，被覆盖的本地改动会保留副本，可从网盘恢复。"
+  },
+  "syncRestoreData": {
+    "message": "恢复数据"
+  },
+  "syncUseCloudData": {
+    "message": "使用云端数据"
+  },
+  "syncAutoResolvedCount": {
+    "message": "已按云端处理 {count} 项，可恢复。"
   }
 }

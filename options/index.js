@@ -26,7 +26,7 @@ function readGroup(group,force=false,required=false){
  }
  let url=$('cloud-url').value.trim();
  if(url||required||$('sync-enabled').checked){try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password||parsed.hash)throw new Error();}catch{return fieldError('cloud-url','invalidCloudURL',force);}}
- clearError('cloud-url');return {cloud:{url,username:$('cloud-user').value.trim(),password:$('cloud-password').value,remember:$('remember-secret').checked,enabled:$('sync-enabled').checked}};
+ clearError('cloud-url');return {cloud:{url,username:$('cloud-user').value.trim(),password:$('cloud-password').value,remember:$('remember-secret').checked,enabled:$('sync-enabled').checked,autoResolveConflicts:$('auto-resolve-conflicts').checked}};
 }
 async function persist(group,force=false){
  const patch=readGroup(group,force);if(!patch)return false;
@@ -52,7 +52,7 @@ function cancelScheduled(){for(const group of ['icon','cloud'])clearTimeout(time
 async function flush(){cancelScheduled();const icon=await persist('icon',true),cloud=await persist('cloud',true);await writeQueue.catch(()=>{});return icon&&cloud;}
 function fillSettings(){
  $('icon-template').value=settings.iconTemplate||DEFAULT_ICON_TEMPLATE;const cloud=settings.cloud||{};
- $('cloud-url').value=cloud.url==='https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json'?'https://dav.jianguoyun.com/dav/':cloud.url||'';$('cloud-user').value=credentials.username||'';$('cloud-password').value=credentials.password||'';$('remember-secret').checked=!!cloud.remember;$('sync-enabled').checked=!!cloud.enabled;clearError('icon-template');clearError('cloud-url');
+ $('cloud-url').value=cloud.url==='https://dav.jianguoyun.com/dav/YiusTab/yius-tab.json'?'https://dav.jianguoyun.com/dav/':cloud.url||'';$('cloud-user').value=credentials.username||'';$('cloud-password').value=credentials.password||'';$('remember-secret').checked=!!cloud.remember;$('sync-enabled').checked=!!cloud.enabled;$('auto-resolve-conflicts').checked=!!cloud.autoResolveConflicts;clearError('icon-template');clearError('cloud-url');
 }
 function review(b){pending=b;$('import-summary').textContent=t('importSummary',{count:b.sites.length,images:b.records.length});$('import-review').hidden=false;$('import-review').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'instant':'smooth',block:'center'});status('readyToImport');}
 $('export').onclick=()=>busy($('export'),async()=>{if(!await flush())return false;const {text}=await makeBackup(),blob=new Blob([text],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Yius-tab-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);status('exported');});
@@ -60,7 +60,7 @@ $('import').onclick=()=>$('backup-file').click();
 $('backup-file').onchange=()=>busy($('import'),async()=>{const file=$('backup-file').files[0];if(!file)return;if(file.size>MAX_BACKUP)throw new Error('backupTooLarge');review(await prepareBackup(await file.text()));$('backup-file').value='';});
 $('cancel-import').onclick=()=>{pending=null;$('import-review').hidden=true;status('importCancelled');};
 $('apply-import').onclick=()=>busy($('apply-import'),async()=>{if(!pending)return;cancelScheduled();await writeQueue.catch(()=>{});await applyBackup(pending);await credentialVault.clear();credentials={username:'',password:''};pending=null;$('import-review').hidden=true;const saved=await chrome.storage.local.get('settings');settings=saved.settings||{};savedJSON=JSON.stringify(settings);fillSettings();status('imported');});
-for(const button of document.querySelectorAll('[data-preset]'))button.onclick=()=>busy(button,async()=>{$('icon-template').value=button.dataset.preset==='favicon'?'https://a.favicon.im/{domain}?larger=true':DEFAULT_ICON_TEMPLATE;clearError('icon-template');clearTimeout(timers.icon);if(!await requestHostAccess(iconURL($('icon-template').value,'https://example.com/'))){status('hostPermission',true);return false;}return persist('icon');});
+for(const button of document.querySelectorAll('[data-preset]'))button.onclick=()=>busy(button,async()=>{$('icon-template').value=button.dataset.preset==='favicon'?'https://a.favicon.im/{domain}?larger=true':DEFAULT_ICON_TEMPLATE;clearError('icon-template');clearTimeout(timers.icon);const url=iconURL($('icon-template').value,'https://example.com/');requestHostAccess(url).then(ok=>{if(!ok)status('hostPermission',true);}).catch(()=>{});return persist('icon');});
 async function requestSync(type,resolution){if(!await flush())return false;if(['yiu-sync-resolve','yiu-sync-recover'].includes(type))syncNoticeUI.arm();const result=await sendRequest(chrome,type,{resolution});if(result)renderSyncStatus(result);return result;}
 function resolveSync(resolution){return requestSync(syncStatusView.current()?.errorKey==='syncRemoteReset'?'yiu-sync-recover':'yiu-sync-resolve',resolution);}
 function syncNeedsChoice(value){return syncStatusView.needsChoice(value);}
@@ -86,7 +86,10 @@ for(const [id,group]of [['icon-template','icon'],['cloud-url','cloud'],['cloud-u
  $(id).addEventListener('blur',async()=>{
   clearTimeout(timers[group]);
   if(id==='icon-template'){
-   try{if(!await requestHostAccess(iconURL($(id).value,'https://example.com/'))){status('hostPermission',true);return;}}catch{return fieldError(id,'invalidTemplate',true);}
+   let url;try{url=iconURL($(id).value,'https://example.com/');}catch{return fieldError(id,'invalidTemplate',true);}
+   persist(group);
+   requestHostAccess(url).then(ok=>{if(!ok)status('hostPermission',true);}).catch(()=>{});
+   return;
   }
   if(id==='cloud-url'){
    const cloud=readGroup('cloud',true);if(!cloud)return;
@@ -96,6 +99,7 @@ for(const [id,group]of [['icon-template','icon'],['cloud-url','cloud'],['cloud-u
  });
 }
 $('remember-secret').addEventListener('change',()=>{if(!$('remember-secret').checked)$('sync-enabled').checked=false;clearTimeout(timers.cloud);persist('cloud');});
+$('auto-resolve-conflicts').addEventListener('change',()=>{clearTimeout(timers.cloud);persist('cloud');});
 addEventListener('pagehide',()=>{cancelScheduled();persist('icon');persist('cloud');});
 
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('input,button,label')){const focused=document.activeElement;if(focused?.matches('input'))focused.blur();}});
@@ -106,7 +110,7 @@ chrome.storage.onChanged?.addListener((changes,area)=>{if(area!=='local')return;
 $('sync-diagnostics').onclick=()=>busy($('sync-diagnostics'),async()=>{
  const saved=await chrome.storage.local.get(['syncState','syncStatus','syncMetrics','settings','iconDiagnostics']);
  const state=saved.syncState||{},cloud=saved.settings?.cloud||{};
- const report={version:chrome.runtime.getManifest().version_name||chrome.runtime.getManifest().version,time:new Date().toISOString(),enabled:!!cloud.enabled,status:saved.syncStatus||null,metrics:saved.syncMetrics||null,queue:{dirty:!!state.dirty,failures:state.failures||0,pendingChanges:state.pendingChanges?.length||0,lastError:state.lastError||null,lastErrorCode:state.lastErrorCode||null,lastErrorStage:state.lastErrorStage||null,lastErrorAt:state.lastErrorAt||null,lastRemoteEtag:state.last_remote_etag||null,remoteCursor:state.remoteCursor||0,cursorPrefixHash:state.cursor_prefix_hash||null,lastAppliedChangeHash:state.last_applied_change_hash||null,resetDiagnostics:state.lastResetDiagnostics||null,lastTruncationRecovery:state.lastTruncationRecovery||null,pendingAssets:state.pendingAssets||null,gcError:state.lastGcError||null,entities:Object.keys(state.entities||{}).length,conflicts:state.conflicts?.length||0,deleteGuard:state.deleteGuard||null,remoteImages:state.assets?.length||0},iconDiagnostics:Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[]};
+ const report={version:chrome.runtime.getManifest().version_name||chrome.runtime.getManifest().version,time:new Date().toISOString(),enabled:!!cloud.enabled,status:saved.syncStatus||null,metrics:saved.syncMetrics||null,queue:{dirty:!!state.dirty,failures:state.failures||0,pendingChanges:state.pendingChanges?.length||0,lastError:state.lastError||null,lastErrorCode:state.lastErrorCode||null,lastErrorStage:state.lastErrorStage||null,lastErrorAt:state.lastErrorAt||null,lastRemoteEtag:state.last_remote_etag||null,remoteCursor:state.remoteCursor||0,cursorPrefixHash:state.cursor_prefix_hash||null,lastAppliedChangeHash:state.last_applied_change_hash||null,resetDiagnostics:state.lastResetDiagnostics||null,lastTruncationRecovery:state.lastTruncationRecovery||null,lastAutoRecovery:state.lastAutoRecovery||null,pendingAssets:state.pendingAssets||null,gcError:state.lastGcError||null,entities:Object.keys(state.entities||{}).length,conflicts:state.conflicts?.length||0,autoResolved:state.autoResolved||0,deleteGuard:state.deleteGuard||null,remoteImages:state.assets?.length||0},iconDiagnostics:Array.isArray(saved.iconDiagnostics)?saved.iconDiagnostics.slice(-50):[]};
  const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='Yius-tab-sync-diagnostics.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);
 });
 

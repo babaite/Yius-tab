@@ -47,5 +47,7 @@ body,body *{user-select:none;-webkit-user-select:none}
 #sync-time:empty{visibility:hidden}
 #sync-delete-guard{grid-area:3/1;align-self:start;max-height:100%;overflow:auto;padding:16px;border:1px solid color-mix(in srgb,var(--status-error) 35%,var(--line));border-radius:var(--radius-13);corner-shape:var(--corner-g2);background:var(--panel)}
 #sync-delete-guard[hidden]{display:none}
+#auto-resolve-block{margin:8px 0 0;min-width:0}
+#auto-resolve-block .subtle{margin:8px 0 0}
 #sync-delete-guard p{margin:0 0 12px;color:var(--status-error)}
 #sync-delete-guard button{width:100%}

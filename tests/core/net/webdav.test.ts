@@ -44,4 +44,29 @@ describe('WebDAV provider optimization',()=>{
   expect(await dav.headTag(config)).toBe('"range"');
   expect(methods).toEqual(['GET']);
  });
+
+ it('lists directory entries with one depth-1 PROPFIND and skips the directory itself',async()=>{
+  const config={enabled:true,url:'https://dav.example/base/yius.json',username:'',password:''};
+  const api={storage:{local:{get:async()=>({settings:{cloud:config}})}}};
+  const xml='<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">'+
+   '<d:response><d:href>/base/_sync-conflicts/</d:href></d:response>'+
+   '<d:response><d:href>/base/_sync-conflicts/A.json</d:href></d:response>'+
+   '<d:response><d:href>https://dav.example/base/_sync-conflicts/B.json</d:href></d:response>'+
+   '</d:multistatus>';
+  let propfindHeaders:any;
+  const fetcher=async(_url:string,{method,headers}:{method:string;headers:Record<string,string>})=>{expect(method).toBe('PROPFIND');propfindHeaders=headers;return new Response(xml,{status:207});};
+  const dav=createWebDAV({api:api as any,fetcher:fetcher as any,isOnline:()=>true,sleep:async()=>{},random:()=>0});
+  expect(await dav.listDirectory(config,'https://dav.example/base/_sync-conflicts/')).toEqual([
+   'https://dav.example/base/_sync-conflicts/A.json',
+   'https://dav.example/base/_sync-conflicts/B.json'
+  ]);
+  expect(propfindHeaders.Depth).toBe('1');
+ });
+
+ it('treats a missing directory as empty when listing',async()=>{
+  const config={enabled:true,url:'https://dav.example/base/yius.json',username:'',password:''};
+  const api={storage:{local:{get:async()=>({settings:{cloud:config}})}}};
+  const dav=createWebDAV({api:api as any,fetcher:async()=>new Response(null,{status:404}) as any,isOnline:()=>true,sleep:async()=>{},random:()=>0});
+  expect(await dav.listDirectory(config,'https://dav.example/base/_sync-conflicts/')).toEqual([]);
+ });
 });

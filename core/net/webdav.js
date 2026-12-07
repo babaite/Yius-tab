@@ -102,6 +102,24 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
   }else if(![200,405,501].includes(properties.status))throw failure('syncHTTP',properties.status);
   return fallbackTag(config,url,options);
  }
+ async function listDirectory(config,url){
+  const properties=await request(config,'PROPFIND',url,{body:'<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:getetag/></d:prop></d:propfind>',headers:{Depth:'1','Content-Type':'application/xml'}});
+  if([404,405,501].includes(properties.status))return [];
+  if(properties.status!==207)throw failure('syncHTTP',properties.status);
+  const xml=new TextDecoder().decode(await bytes(properties,1024*1024));
+  const self=canonicalPath(url,url),seen=new Set(),out=[];
+  for(const match of String(xml).matchAll(/<(?:[\w.-]+:)?response\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?response>/gi)){
+   const href=match[1]?.match(/<(?:[\w.-]+:)?href\b[^>]*>([\s\S]*?)<\/(?:[\w.-]+:)?href>/i);
+   if(!href)continue;
+   const raw=decodeXML(href[1]).trim(),path=canonicalPath(raw,url);
+   if(!path||path===self)continue;
+   let absolute;try{absolute=new URL(raw,url);}catch{continue;}
+   absolute.hash='';
+   if(seen.has(absolute.href))continue;
+   seen.add(absolute.href);out.push(absolute.href);
+  }
+  return out;
+ }
  async function headTag(config,url=config.url,options={}){
   if(new URL(url).hostname==='dav.jianguoyun.com')return rangeTag(config,url,options);
   const response=await request(config,'HEAD',url,options);
@@ -126,5 +144,5 @@ export function createWebDAV({api,fetcher,isOnline,onRequest=()=>{},onResponse=(
    meta.probed=keyHash;
   }finally{try{await request(config,'DELETE',url);}catch{}}
  }
- return {request,bytes,versionTag,probe,readTag,headTag,fallbackTag,rangeTag,consecutiveFailures:()=>consecutiveFailures};
+ return {request,bytes,versionTag,probe,listDirectory,readTag,headTag,fallbackTag,rangeTag,consecutiveFailures:()=>consecutiveFailures};
 }

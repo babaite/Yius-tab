@@ -72,6 +72,36 @@ describe('change-log invariants',()=>{
   expect(keepRemote.outgoing).toHaveLength(0);
  });
 
+ it('auto-resolves to remote and records the discarded local change (remote-save)',async()=>{
+  const localPayload={kind:'site',site:{...baseSite,title:'Local title'}};
+  const remotePayload={kind:'site',site:{...baseSite,title:'Remote title'}};
+  const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:localPayload,device_id:deviceA,created_at:20});
+  const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:remotePayload,device_id:deviceB,created_at:10});
+  const common={log:log([initial,remote]),baseEntities:{[siteId]:{entity_id:siteId,operation:'upsert',payload:basePayload,hash:baseHash}},localChanges:[local],remoteCursor:1};
+  const result=await reconcileChanges({...common,resolution:'remote-save'} as any);
+  expect(result.conflicts).toHaveLength(0);
+  expect(result.outgoing).toHaveLength(0);
+  expect(result.discarded).toHaveLength(1);
+  expect(result.discarded[0].entity_id).toBe(siteId);
+  expect(result.discarded[0].local.payload.site.title).toBe('Local title');
+  expect(result.discarded[0].remote[0].payload.site.title).toBe('Remote title');
+ });
+
+ it('produces an identical merged change regardless of which device merges',async()=>{
+  const localPayload={kind:'site',site:{...baseSite,preference:{...preference,color:'#ff0000'}}};
+  const remotePayload={kind:'site',site:{...baseSite,title:'Remote title'}};
+  const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:remotePayload,device_id:deviceB,created_at:10});
+  const common={log:log([initial,remote]),baseEntities:{[siteId]:{entity_id:siteId,operation:'upsert',payload:basePayload,hash:baseHash}},remoteCursor:1};
+  const a=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:localPayload,device_id:deviceA,created_at:20});
+  const b=createChange({entity_id:siteId,operation:'upsert',prev_hash:baseHash,payload:localPayload,device_id:deviceB,created_at:999});
+  const mergedA=await reconcileChanges({...common,localChanges:[a]} as any);
+  const mergedB=await reconcileChanges({...common,localChanges:[b]} as any);
+  expect(mergedA.outgoing).toHaveLength(1);
+  expect(JSON.stringify(mergedA.outgoing[0])).toBe(JSON.stringify(mergedB.outgoing[0]));
+  expect(mergedA.outgoing[0].device_id).toBe(deviceB);
+  expect(mergedA.outgoing[0].created_at).toBe(11);
+ });
+
  it('adopts a divergent remote branch when its final payload is identical to local',async()=>{
   const remote=createChange({entity_id:siteId,operation:'upsert',prev_hash:ZERO_HASH,payload:basePayload,device_id:deviceB,created_at:20});
   const local=createChange({entity_id:siteId,operation:'upsert',prev_hash:'a'.repeat(64),payload:basePayload,device_id:deviceA,created_at:21});

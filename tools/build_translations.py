@@ -661,6 +661,13 @@ rows.update({
  'noticeLocalRetry': ['电脑里的内容还在，系统会自动再试。', 'Your computer data is safe. It will try again automatically.', 'このパソコンの内容は残っています。自動でもう一度試します。', '이 컴퓨터의 내용은 그대로 있습니다. 자동으로 다시 시도합니다.'],
  'noticeUsingLocal': ['正在使用电脑里的内容，请检查网盘连接。', 'Using the content on this computer. Check the drive connection.', 'このパソコンの内容を使っています。ドライブ接続を確認してください。', '이 컴퓨터의 내용을 사용하고 있습니다. 드라이브 연결을 확인하세요.'],
 })
+rows.update({
+ 'autoResolveConflicts': ['自动处理冲突', 'Auto-resolve conflicts', '競合を自動解決', '충돌 자동 해결'],
+ 'autoResolveConflictsHint': ['以云端为准解决冲突，被覆盖的本地改动会保留副本，可从网盘恢复。', 'Resolve conflicts in favor of the cloud. Overridden local changes are kept as a copy you can recover from your drive.', 'クラウド優先で競合を解決します。上書きされたローカル変更はコピーとして保存され、ドライブから復元できます。', '클라우드 기준으로 충돌을 해결합니다. 덮어쓴 로컬 변경 사항은 복사본으로 보관되어 드라이브에서 복구할 수 있습니다.'],
+ 'syncRestoreData': ['恢复数据', 'Restore data', 'データを復元', '데이터 복원'],
+ 'syncUseCloudData': ['使用云端数据', 'Use cloud data', 'クラウドのデータを使用', '클라우드 데이터 사용'],
+ 'syncAutoResolvedCount': ['已按云端处理 {count} 项，可恢复。', '{count} items were auto-resolved in favor of the cloud. You can restore them.', 'クラウド優先で {count} 件を処理しました。復元できます。', '클라우드 기준으로 {count}개 항목을 처리했습니다. 복원할 수 있습니다.'],
+})
 catalogs = {lang: {key: values[i] for (key, values) in rows.items()} for (i, lang) in enumerate(langs)}
 intro = {'zh_CN': '\u7b80\u6d01\u7684\u65b0\u6807\u7b7e\u9875\uff1a\u81ea\u9002\u5e94\u4e66\u7b7e\u7f51\u683c\u3001\u9ad8\u6e05\u56fe\u6807\u3001\u62d6\u52a8\u6392\u5e8f\uff0c\u81ea\u52a8\u8ddf\u968f\u6df1\u6d45\u8272\u4e3b\u9898\u3002', 'zh_TW': '\u7c21\u6f54\u7684\u65b0\u5206\u9801\uff1a\u81ea\u9069\u61c9\u66f8\u7c64\u7db2\u683c\u3001\u6e05\u6670\u5716\u793a\u3001\u62d6\u66f3\u6392\u5e8f\uff0c\u81ea\u52d5\u8ddf\u96a8\u6dfa\u8272\u8207\u6df1\u8272\u4e3b\u984c\u3002', 'en': 'A clean new tab with a responsive bookmark grid, crisp icons, drag sorting, and automatic light and dark themes.', 'ja': '\u81ea\u52d5\u8abf\u6574\u306e\u30d6\u30c3\u30af\u30de\u30fc\u30af\u30b0\u30ea\u30c3\u30c9\u3001\u9ad8\u753b\u8cea\u30a2\u30a4\u30b3\u30f3\u3001\u30c9\u30e9\u30c3\u30b0\u4e26\u3079\u66ff\u3048\u3001\u30e9\u30a4\u30c8\u30fb\u30c0\u30fc\u30af\u8868\u793a\u306b\u5bfe\u5fdc\u3057\u305f\u30b7\u30f3\u30d7\u30eb\u306a\u65b0\u3057\u3044\u30bf\u30d6\u3002', 'ko': '\ubc18\uc751\ud615 \ubd81\ub9c8\ud06c \uadf8\ub9ac\ub4dc, \uc120\uba85\ud55c \uc544\uc774\ucf58, \ub4dc\ub798\uadf8 \uc815\ub82c, \uc790\ub3d9 \ub77c\uc774\ud2b8\xb7\ub2e4\ud06c \ud14c\ub9c8\ub97c \uc81c\uacf5\ud558\ub294 \uae54\ub054\ud55c \uc0c8 \ud0ed\uc785\ub2c8\ub2e4.'}
 for (chromeLang, description) in intro.items():

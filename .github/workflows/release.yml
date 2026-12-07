@@ -25,28 +25,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cat > release-notes.txt <<'EOF'
-          ## 本次更新
+          ## Yiu's tab 1.07C
 
-          - 完善图标来源、边缘取色、图片位置与中心吸附。
-          - 修复颜色手柄端点、透明度跳变、颜色输入取消和格式菜单状态残留。
-          - 修复删除失败后的幽灵图标，并保留清晰错误提示。
-          - 优化拖拽排序、边缘滚动、缩放和深浅色下的响应式布局。
-          - 加强网站权限按需申请、凭据加密与同步数据校验。
+          - 多设备同步更省心：云端记录被改写时，本机没有本地修改会自动跟随，不再反复要求手动处理。
+          - 新增「自动处理冲突」：冲突时暂停并保留可恢复的副本，可在「恢复数据 / 使用云端数据」中选择。
+          - 修复无法授予网站访问权限时，自定义图标来源未能保存的问题。
 
-          ## 下载
-
-          请下载发布附件中的 `Yius-tab-1.07B.zip`，解压后在 Chrome 扩展页加载。
+          下载附件 `Yius-tab-1.07C.zip`，解压后在 `chrome://extensions` 加载即可。
           EOF
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release edit "$GITHUB_REF_NAME" \
               --title "Yius-tab ${GITHUB_REF_NAME#v}" \
               --notes-file release-notes.txt
             gh release upload "$GITHUB_REF_NAME" \
-              "dist/Yius-tab-1.07B.zip" \
+              "dist/Yius-tab-1.07C.zip" \
               --clobber
           else
             gh release create "$GITHUB_REF_NAME" \
-              "dist/Yius-tab-1.07B.zip" \
+              "dist/Yius-tab-1.07C.zip" \
               --verify-tag \
               --title "Yius-tab ${GITHUB_REF_NAME#v}" \
               --notes-file release-notes.txt

@@ -333,6 +333,10 @@ describe('Yius-tab extension',()=>{
    await chrome.storage.local.set({settings:{...settings,iconTemplate:'https://a.favicon.im/{domain}?larger=true'}});
   });
   const page=await context.newPage();
+  await page.addInitScript(()=>{
+   const permissions=(globalThis as any).chrome?.permissions;
+   if(permissions){permissions.contains=async()=>false;permissions.request=async()=>true;}
+  });
   const svg=(color:string)=>`<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="128" height="128" fill="${color}"/><circle cx="64" cy="64" r="34" fill="#fff"/></svg>`;
   await page.route('https://example.com/**',route=>{
    const path=new URL(route.request().url()).pathname;

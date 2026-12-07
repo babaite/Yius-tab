@@ -165,7 +165,7 @@ export function collectEntityReferences(entities){
 
 export async function buildPendingChanges({currentEntities,baseEntities={},previousChanges=[],device_id,now=Date.now()}){
  const previous=new Map(previousChanges.map(change=>[change.entity_id,change]));
- const changes=[],ids=new Set([...Object.keys(currentEntities),...Object.keys(baseEntities)]);
+ const changes=[],ids=[...new Set([...Object.keys(currentEntities),...Object.keys(baseEntities)])].sort();
  let sequence=0;
  for(const entity_id of ids){
   const current=currentEntities[entity_id],base=baseEntities[entity_id];
@@ -180,29 +180,32 @@ export async function buildPendingChanges({currentEntities,baseEntities={},previ
  return changes;
 }
 
-export async function reconcileChanges({log,baseEntities={},localChanges=[],remoteCursor=0,resolution}){
+export async function reconcileChanges({log,baseEntities={},localChanges=[],remoteCursor=0,resolution,now=Date.now()}){
  validateChangeLog(log);
  const remoteEntities=await appendChanges({},log.changes);
  const cursor=Number.isInteger(remoteCursor)&&remoteCursor>=0&&remoteCursor<=log.changes.length?remoteCursor:0;
  const unseen=log.changes.slice(cursor),byEntity=new Map();
  for(const change of unseen){if(!byEntity.has(change.entity_id))byEntity.set(change.entity_id,[]);byEntity.get(change.entity_id).push(change);}
- const outgoing=[],conflicts=[];
+ const outgoing=[],conflicts=[],discarded=[];
  for(const local of localChanges){
   const remote=byEntity.get(local.entity_id)||[];
   const remoteEntity=remoteEntities[local.entity_id],head=remoteEntity?.hash||ZERO_HASH;
   if(!remote.length||local.prev_hash===head){outgoing.push(local);continue;}
   if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'&&equal(local.payload,remoteEntity.payload))continue;
   if(local.operation==='delete'&&remoteEntity?.operation==='delete')continue;
-  if(resolution==='remote')continue;
+  if(resolution==='remote'||resolution==='remote-save'){
+   if(resolution==='remote-save')discarded.push({entity_id:local.entity_id,base_hash:local.prev_hash,remote_head:head,local,remote});
+   continue;
+  }
   if(resolution==='local'){
-   outgoing.push(createChange({entity_id:local.entity_id,operation:local.operation,prev_hash:head,payload:local.payload,device_id:local.device_id,created_at:Date.now()}));
+   outgoing.push(createChange({entity_id:local.entity_id,operation:local.operation,prev_hash:head,payload:local.payload,device_id:local.device_id,created_at:now}));
    continue;
   }
   if(local.prev_hash===remote[0].prev_hash){
    if(local.operation==='upsert'&&remoteEntity?.operation==='upsert'){
     const merged=merge(baseEntities[local.entity_id]?.payload||{},local.payload,remoteEntity.payload);
     if(!merged.conflicts.length){
-     if(!equal(merged.data,remoteEntity.payload))outgoing.push(createChange({entity_id:local.entity_id,operation:'upsert',prev_hash:head,payload:merged.data,device_id:local.device_id,created_at:Math.max(local.created_at,...remote.map(change=>change.created_at))+1}));
+     if(!equal(merged.data,remoteEntity.payload))outgoing.push(createChange({entity_id:local.entity_id,operation:'upsert',prev_hash:head,payload:merged.data,device_id:remote[0].device_id,created_at:Math.max(...remote.map(change=>change.created_at))+1}));
      continue;
     }
    }else if(local.operation==='delete'&&remoteEntity?.operation==='delete')continue;
@@ -211,7 +214,7 @@ export async function reconcileChanges({log,baseEntities={},localChanges=[],remo
   }
   conflicts.push({entity_id:local.entity_id,base_hash:local.prev_hash,remote_head:head,local,remote});
  }
- return {remoteEntities,outgoing,conflicts,unseen};
+ return {remoteEntities,outgoing,conflicts,discarded,unseen};
 }
 
 export function deleteGuardInfo(changes,entities){

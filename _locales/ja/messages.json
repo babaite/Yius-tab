@@ -520,5 +520,20 @@
   },
   "syncRemoteReset": {
     "message": "ドライブの同期履歴とこのパソコンの記録が合いません。上書きしないため、同期を止めています。"
+  },
+  "autoResolveConflicts": {
+    "message": "競合を自動解決"
+  },
+  "autoResolveConflictsHint": {
+    "message": "クラウド優先で競合を解決します。上書きされたローカル変更はコピーとして保存され、ドライブから復元できます。"
+  },
+  "syncRestoreData": {
+    "message": "データを復元"
+  },
+  "syncUseCloudData": {
+    "message": "クラウドのデータを使用"
+  },
+  "syncAutoResolvedCount": {
+    "message": "クラウド優先で {count} 件を処理しました。復元できます。"
   }
 }
