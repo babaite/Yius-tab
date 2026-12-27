@@ -25,6 +25,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           case "$GITHUB_REF_NAME" in
+            v1.07D)
+              cat > release-notes.txt <<'EOF'
+          ## Yiu's tab 1.07D
+
+          • 修复云同步未下载云端已引用、但本机缺失的图标图片，导致反复提示「电脑上的设置还没保存完整」的问题。
+            Fixed cloud sync not downloading icon images referenced by the cloud but missing on this device, causing repeated “settings not fully saved” retries.
+
+          下载附件 `Yius-tab-1.07D.zip`，解压后在 `chrome://extensions` 加载。
+          Download `Yius-tab-1.07D.zip`, unzip it, and load it from `chrome://extensions`.
+          EOF
+              ;;
             v1.07C)
               cat > release-notes.txt <<'EOF'
           ## Yiu's tab 1.07C

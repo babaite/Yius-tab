@@ -41,7 +41,18 @@ describe('sync asset ordering',()=>{
   const asset='a'.repeat(64),request=vi.fn(async()=>new Response('',{status:204})),blob=new Blob(['x'],{type:'image/png'});
   const service=createAssetService({api:{storage:{local:{get:async()=>({})}}},request:request as any,bytes:async()=>new Uint8Array(),cache:{get:async()=>null,put:async()=>{}},now:()=>100,blobs:new Map([[asset,blob]]),recentUploads:new Map()});
   const data:any={records:{'https://example.com/':{items:[{asset,bytes:1,mime:'image/png',width:1,height:1}]}},sites:{},order:[],iconTemplate:'https://icons.example/{domain}'};
-  await service.acquireAssets({url:'https://dav.example/file.json'} as any,data,new Set([asset]),{}, {downloadKnown:false});
+  await service.acquireAssets({url:'https://dav.example/file.json'} as any,data,new Set([asset]),{});
   expect(request).not.toHaveBeenCalled();
+ });
+
+ it('downloads a known remote asset when this device does not have its blob',async()=>{
+  const payload=new Uint8Array([1,2,3]),blob=new Blob([payload],{type:'image/png'}),asset=await hashBlob(blob),calls:string[]=[];
+  const request=vi.fn(async(_config:any,method:string)=>{calls.push(method);return method==='GET'?{ok:true,status:200}:{ok:true,status:201};});
+  const blobs=new Map(),meta:any={},cache={get:async()=>null,put:async()=>{}};
+  const service=createAssetService({api:{storage:{local:{get:async()=>({})}}},request:request as any,bytes:async()=>payload,cache,now:()=>100,blobs,recentUploads:new Map()});
+  const data:any={records:{'https://example.com/':{items:[{asset,bytes:3,mime:'image/png',width:1,height:1}]}},sites:{},order:[],iconTemplate:'https://icons.example/{domain}'};
+  await service.acquireAssets({url:'https://dav.example/file.json'} as any,data,new Set([asset]),meta);
+  expect(calls).toEqual(['GET']);
+  expect([...new Uint8Array(await blobs.get(asset).arrayBuffer())]).toEqual([1,2,3]);
  });
 });

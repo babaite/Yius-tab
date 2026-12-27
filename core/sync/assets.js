@@ -14,9 +14,13 @@ export function createAssetService({api,request,bytes,cache,now,blobs,recentUplo
   const asset=await hashBlob(blob);blobs.set(asset,blob);
   return {asset,bytes:blob.size,mime,width:item.width,height:item.height,background:item.background||'transparent',vector:!!item.vector||mime==='image/svg+xml',...(item.url?{url:item.url,type:item.type||'icon',...(item.appName?{appName:item.appName}:{})}:{})};
  }
- async function acquireAssets(config,data,known,meta,{downloadKnown=true}={}){
+ async function acquireAssets(config,data,known,meta){
   const hashes=[...references(data)],descriptors=new Map(Object.values(data.records).flatMap(r=>[...r.items,r.upload,r.thirdParty,r.appStore]).filter(Boolean).map(item=>[item.asset,item]));
-  const downloads=downloadKnown?hashes:hashes.filter(hash=>!known.has(hash));
+  // Being present in the remote snapshot does not mean this device has the
+  // bytes: the local record may predate a remote icon change. Check the
+  // in-memory map and disk cache for every referenced hash, then download
+  // anything still missing.
+  const downloads=hashes.filter(hash=>!blobs.has(hash));
   await parallel(downloads,async hash=>{
    try{
     if(!blobs.has(hash)){const cached=await cache.get(hash);if(cached&&await hashBlob(cached)===hash)blobs.set(hash,cached);}

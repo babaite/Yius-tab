@@ -309,7 +309,7 @@ export function createSyncEngine({
     const known=new Set(references(remoteData));
     meta={...meta,pendingAssets:{hashes:[...references(data)],startedAt:now(),status:'syncing'}};
     await api.storage.local.set({syncState:meta});
-    try{await acquireAssets(config,data,known,meta,{downloadKnown:local.cacheMissing});}catch(error){error.stage||='asset-sync';throw error;}
+    try{await acquireAssets(config,data,known,meta);}catch(error){error.stage||='asset-sync';throw error;}
     if(generation!==commitGeneration)throw failure('syncLocalChanged');
 
     let nextTag=pulled.etag,requiresRecheck=false;

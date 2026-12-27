@@ -69,3 +69,6 @@ Use `pnpm run lab` for the interactive scenario dashboard when changing sync sta
 
 使用 `.github/pull_request_template.md`，关联失败的回归用例，并附上验证命令与结果。  
 Use `.github/pull_request_template.md`, link the failing regression case, and include the commands and results used for verification.
+
+发布、打标签和推送到 GitHub 的流程见 [`docs/RELEASING.md`](docs/RELEASING.md)。
+See [`docs/RELEASING.md`](docs/RELEASING.md) for the release, tagging, and GitHub push workflow.
